@@ -1,0 +1,9 @@
+{
+  "appId": "be.kevperfect.monparcours",
+  "appName": "Mon parcours",
+  "webDir": "www",
+  "backgroundColor": "#0b0b12",
+  "plugins": {
+    "CapacitorHttp": { "enabled": true }
+  }
+}

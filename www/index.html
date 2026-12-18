@@ -353,6 +353,8 @@ const STATUTS={a_suivre:'À suivre',en_cours:'En cours',reussi:'Réussi',echec:'
 const TYPES={examen:'Examen',travail:'Travail',interro:'Interrogation',labo:'Labo / TP',autre:'Autre'};
 const COLORS=['#e0115f','#2f6fe4','#13a07a','#f08a00','#8a3ffc','#00a3c4','#d1386b','#5a6b00'];
 const LS='pae.v1';
+const NATIVE=!!(window.__TAURI__||window.Capacitor?.isNativePlatform?.());
+async function nativeGet(url){const f=window.__TAURI__?.http?.fetch||fetch;const r=await f(url,{method:'GET'});if(!r.ok)throw new Error('le serveur répond '+r.status);return r.text()}
 const TPLS=[['nuit','Nuit','#0b0b12','#22d3ee','#14141f','Sombre et cyan, reposant le soir'],['campus','Campus','#0b1f4b','#e0115f','#eef1f7','Bleu nuit et magenta'],['carnet','Carnet','#ffffff','#e4002b','#f1f1f1','Noir et blanc, rouge vif, épuré'],['croissance','Croissance','#0f3d2e','#d99a00','#f3f6ef','Vert sapin et or'],['pastel','Pastel','#6c4ad8','#ff6fa5','#fbf4ff','Violet et rose, formes arrondies']];
 function applyTpl(){const t=S.settings.template||'nuit';document.documentElement.dataset.tpl=t;try{localStorage.setItem('pae.tpl',t)}catch(e){}}
 try{document.documentElement.dataset.tpl=localStorage.getItem('pae.tpl')||'nuit'}catch(e){}
@@ -407,8 +409,9 @@ async function idbDel(k){try{const d=await idb();d.transaction('f','readwrite').
 function startLocal(note){
   S.mode='local';
   try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){S.courses=d.courses||{};Object.assign(S.settings,d.settings||{});if(d.horaire)S.horaire=d.horaire}}catch(e){}
-  setSync(note||'Données sur cet appareil');
+  setSync(note||(NATIVE?'App installée · données sur cet appareil':'Données sur cet appareil'));
   route();
+  if(NATIVE)autoSync();
 }
 async function boot(){
   if(!window.claude?.use){startLocal();return}
@@ -546,6 +549,10 @@ async function syncHoraire(manual){
   if(!/^https?:\/\/[^\s"'`$;&|<>\\^]+$/i.test(url)){if(manual)$('hStatus').textContent='Ce lien n’est pas valide. Il doit commencer par https:// (ou webcal://).';return}
   if(url!==S.horaire.url){S.horaire.url=url;persist('horaire')}
   const st=$('hStatus');
+  if(NATIVE){if(st)st.textContent='Synchronisation de ton horaire…';
+    try{const txt=await nativeGet(url);if(!/BEGIN:VCALENDAR/.test(txt))throw new Error('le lien ne renvoie pas un calendrier iCal');const ev=parseICS(txt);setHoraire(ev,url);if($('hStatus'))$('hStatus').textContent=ev.length+' séances importées.'}
+    catch(e){if($('hStatus'))$('hStatus').textContent='Synchronisation impossible : '+String(e?.message||e)}
+    return}
   if(!S.desktop?.childProcess){if(manual&&st)st.textContent='Lien enregistré. La synchronisation automatique fonctionne dans l’app installée sur ton ordinateur (bouton « Installer l’app »). Ici, ouvre le lien et dépose le fichier .ics juste en dessous.';renderHoraire();return}
   if(st)st.textContent='Synchronisation de ton horaire…';
   try{

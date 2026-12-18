@@ -1,42 +1,68 @@
 # Mon parcours PAE
 
-Application de gestion de parcours universitaire construite à partir du PAE (programme annuel de l'étudiant).
+Application de gestion de parcours universitaire construite à partir du PAE (programme annuel de l'étudiant), disponible sur **Windows, Linux, Android et iOS**.
 
 **Conception et développement : Kev Perfect (KP)**
 
+## Télécharger
+
+Les fichiers prêts à installer se trouvent dans la page [Releases](../../releases/latest) :
+
+| Système | Fichier | Installation |
+|---|---|---|
+| Windows | `Mon parcours_x.y.z_x64-setup.exe` ou `.msi` | Double-clic. Si Windows SmartScreen avertit : « Informations complémentaires » puis « Exécuter quand même ». |
+| Linux | `.AppImage` ou `.deb` | AppImage : `chmod +x` puis lancer. Debian/Ubuntu : `sudo apt install ./fichier.deb`. |
+| Android | `MonParcours-android.apk` | Ouvrir le fichier sur le téléphone et autoriser l'installation depuis cette source. |
+| iOS | `MonParcours-ios-non-signe.ipa` | Non signé : à installer avec Sideloadly ou AltStore (compte Apple gratuit, à renouveler tous les 7 jours). Une diffusion sur l'App Store demande un compte Apple Developer. |
+
 ## Fonctions
 
-- Import du PAE (PDF ou texte), avec détection des cours, des crédits ECTS et des quadrimestres
-- Fiche par cours : statut, note /20, note visée, couleur, notes personnelles
-- Dépôt des syllabus en PDF et analyse automatique (résumé, évaluation, chapitres, dates)
-- Session de rattrapage (Q3) : un cours dont la note est sous 10/20 y passe automatiquement, avec un examen en août
-- Horaire des cours importé par un lien iCal (.ics / webcal) ou un fichier .ics
+- Import du PAE (PDF ou texte) : cours, crédits ECTS, quadrimestres
+- Fiche par cours : statut, note /20, note visée, couleur, chapitres, notes personnelles
+- Dépôt des syllabus en PDF
+- Session de rattrapage (Q3) : un cours sous 10/20 y passe automatiquement, examen en août
+- Horaire des cours connecté par un lien iCal (.ics / webcal), synchronisé automatiquement
 - Accueil, tableau de bord, échéances, analyse (réussite, effort, cours à surveiller)
-- Minuteur d'étude et plan de révision
-- 5 modèles d'affichage (Nuit par défaut), menu à trois barres
-- Accueil : bien démarrer, ma semaine, conseil du jour
-- Sauvegarde et restauration des données
+- Minuteur d'étude, 5 modèles d'affichage (Nuit par défaut), menu à trois barres
+- Sauvegarde et restauration des données (JSON)
 
-## Utilisation
-
-L'application tient dans un seul fichier, `index.html`. Elle fonctionne comme artifact Claude : synchronisation entre appareils, dépôt de fichiers, aide de Claude, et installation comme app sur Windows, Linux et macOS. Ouverte directement dans un navigateur, elle fonctionne aussi, avec des données gardées seulement sur l'appareil.
+Dans les applications installées, les données restent sur l'appareil. Les fonctions qui utilisent Claude (lecture du PAE et des syllabus, plan de révision) et la synchronisation entre appareils existent seulement dans la version Claude de l'application.
 
 ## Contenu du dépôt
 
 ```
 mon-parcours/
-├── index.html      l'application complète (HTML, CSS et JavaScript)
-├── apercus/        captures d'écran des différents écrans et modèles
-├── LICENSE         licence MIT
+├── www/                     l'application (index.html : HTML, CSS, JavaScript)
+├── src-tauri/               version bureau Windows et Linux (Tauri, Rust)
+├── capacitor.config.json    version mobile Android et iOS (Capacitor)
+├── assets/                  icône et écran de démarrage mobiles
+├── app-icon.png             icône de l'application (KP)
+├── .github/workflows/       compilation automatique de toutes les versions
+├── docs/apercus/            captures d'écran
+├── package.json
+├── LICENSE                  licence MIT
 └── README.md
+```
+
+## Compiler
+
+Automatique : pousser un tag `v*` (par exemple `git tag v1.0.1 && git push --tags`, après avoir changé la version dans `package.json`, `src-tauri/tauri.conf.json` et `src-tauri/Cargo.toml`), ou lancer « Compiler Mon parcours » depuis l'onglet Actions. Les fichiers arrivent dans Releases.
+
+À la main :
+
+```bash
+npm install
+npm run build:bureau        # Windows ou Linux, selon la machine (Rust requis)
+npm run android             # puis ouvrir le dossier android/ dans Android Studio
+npm run ios                 # sur un Mac, puis ouvrir ios/App dans Xcode
 ```
 
 ## Aperçu
 
-![Accueil](apercus/accueil.png)
-![Accueil et analyse](apercus/accueil-analyse.png)
-![Menu](apercus/menu.png)
-![Modèles d'affichage](apercus/modeles.png)
+![Accueil](docs/apercus/accueil.png)
+![Accueil et analyse](docs/apercus/accueil-analyse.png)
+![Menu](docs/apercus/menu.png)
+![Modèles d'affichage](docs/apercus/modeles.png)
 
 ## Licence
 

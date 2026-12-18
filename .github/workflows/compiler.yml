@@ -1,0 +1,127 @@
+name: Compiler Mon parcours
+
+# Construit l'application pour Windows (.exe/.msi), Linux (.AppImage/.deb),
+# Android (.apk) et iOS (.ipa non signé), puis publie les fichiers
+# dans une « Release » GitHub. Lancement : pousser un tag v* ou cliquer
+# sur « Run workflow » dans l'onglet Actions.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bureau:
+    name: Bureau (${{ matrix.nom }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            nom: Windows
+          - os: ubuntu-22.04
+            nom: Linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Dépendances Linux
+        if: matrix.os == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - run: npm ci
+      - name: Icônes
+        run: npx tauri icon app-icon.png
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: Mon parcours v__VERSION__
+          releaseBody: |
+            Mon parcours PAE, conception Kev Perfect.
+
+            - Windows : le fichier « _x64-setup.exe » (ou le .msi)
+            - Linux : .AppImage (à rendre exécutable) ou .deb
+            - Android : MonParcours-android.apk
+            - iOS : MonParcours-ios-non-signe.ipa (à installer avec Sideloadly ou AltStore)
+          releaseDraft: false
+          prerelease: false
+
+  android:
+    name: Android
+    needs: bureau
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npx cap add android
+      - name: Icônes et écran de démarrage
+        continue-on-error: true
+        run: npx --yes @capacitor/assets generate --android --iconBackgroundColor '#0b0b12' --iconBackgroundColorDark '#0b0b12' --splashBackgroundColor '#0b0b12' --splashBackgroundColorDark '#0b0b12'
+      - run: npx cap sync android
+      - name: Compilation de l'APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+      - name: Version
+        id: v
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk MonParcours-android.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.v.outputs.version }}
+          files: MonParcours-android.apk
+
+  ios:
+    name: iOS
+    needs: bureau
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx cap add ios
+      - name: Icônes et écran de démarrage
+        continue-on-error: true
+        run: npx --yes @capacitor/assets generate --ios --iconBackgroundColor '#0b0b12' --splashBackgroundColor '#0b0b12' --splashBackgroundColorDark '#0b0b12'
+      - run: npx cap sync ios
+      - name: Compilation (sans signature)
+        run: |
+          cd ios/App
+          if [ -d App.xcworkspace ]; then SRC="-workspace App.xcworkspace"; else SRC="-project App.xcodeproj"; fi
+          xcodebuild $SRC -scheme App -configuration Release -sdk iphoneos -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qr "$GITHUB_WORKSPACE/MonParcours-ios-non-signe.ipa" Payload
+      - name: Version
+        id: v
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.v.outputs.version }}
+          files: MonParcours-ios-non-signe.ipa
