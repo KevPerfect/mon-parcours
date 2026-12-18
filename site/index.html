@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon parcours · ton PAE, tes cours, ta réussite</title>
+<meta name="description" content="Mon parcours : l'application qui organise ton année à partir de ton PAE. Cours, crédits ECTS, syllabus, horaire, échéances, rattrapage et analyse. Windows, Linux, Android, iPhone et web. Conception : Kev Perfect.">
+<meta name="author" content="Kev Perfect">
+<meta name="theme-color" content="#0b0b12">
+<link rel="icon" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0b12;--panel:#14141f;--line:#26263a;--ink:#ececf4;--mute:#9a9ab3;--acc:#22d3ee;--dark:#041318}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Space Grotesk",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--acc)}
+h1,h2,h3{line-height:1.08;margin:0;letter-spacing:-.02em}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+nav{position:sticky;top:0;z-index:5;background:#0b0b12e6;backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;height:64px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;color:var(--ink);text-decoration:none}
+.kp{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--acc);color:var(--dark);font-weight:700;font-size:15px;flex:none}
+.links{display:flex;gap:6px;align-items:center}
+.links a{color:var(--mute);text-decoration:none;padding:10px 12px;border-radius:8px;font-weight:500}
+.links a:hover{color:var(--ink)}
+@media(max-width:700px){.links a.hide{display:none}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 22px;border-radius:12px;font-weight:700;text-decoration:none;border:1.5px solid transparent}
+.btn.pri{background:var(--acc);color:var(--dark)}
+.btn.sec{border-color:#33334d;color:var(--ink)}
+.btn:hover{filter:brightness(1.1)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.hero{background:radial-gradient(90% 120% at 10% 0%,#123044 0%,#0b0b12 60%);padding:64px 0 40px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:40px;align-items:center}
+@media(max-width:900px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+.hero h1{font-size:clamp(40px,6.5vw,72px)}
+.hero h1 span{color:var(--acc)}
+.hero p{font-size:19px;color:#c8c8da;max-width:34em;margin:18px 0 26px}
+.ctas{display:flex;gap:12px;flex-wrap:wrap}
+.shot{border-radius:16px;border:1px solid var(--line);box-shadow:0 30px 80px #000a,0 0 0 1px #22d3ee22;width:100%;height:auto;display:block}
+.plats{display:flex;gap:16px;flex-wrap:wrap;color:var(--mute);font-size:15px;margin-top:22px}
+section{padding:72px 0}
+.sh{max-width:40em;margin-bottom:34px}
+.sh h2{font-size:clamp(30px,4.4vw,46px)}
+.sh p{color:var(--mute);margin:12px 0 0}
+.feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.f{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}
+.f svg{width:30px;height:30px;stroke:var(--acc);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.f h3{font-size:20px;margin:12px 0 6px}
+.f p{margin:0;color:var(--mute);font-size:16px}
+.band{background:var(--panel);border-block:1px solid var(--line)}
+.gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.gal figure{margin:0}
+.gal figcaption{color:var(--mute);font-size:15px;margin-top:8px}
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.d{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:10px}
+.d h3{font-size:22px}
+.d p{margin:0;color:var(--mute);font-size:15px;flex:1}
+.d.web{border-color:var(--acc);background:linear-gradient(180deg,#0e2230,#14141f)}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.steps li{counter-increment:s;display:flex;gap:14px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.steps li::before{content:counter(s);flex:none;width:32px;height:32px;border-radius:50%;background:var(--acc);color:var(--dark);display:grid;place-items:center;font-weight:700}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+footer{border-top:1px solid var(--line);padding:30px 0 40px;color:var(--mute);font-size:15px}
+footer .wrap{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+footer .by{display:flex;gap:10px;align-items:center}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="logo" href="#"><span class="kp">KP</span>Mon parcours</a>
+  <div class="links"><a class="hide" href="#fonctions">Fonctions</a><a class="hide" href="#telecharger">Télécharger</a><a class="hide" href="#iphone">iPhone</a><a class="btn pri" href="app/" style="min-height:40px;padding:8px 16px">Ouvrir l'appli</a></div>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div>
+    <h1>Ton PAE devient <span>ton plan de réussite.</span></h1>
+    <p>Importe ton programme annuel, dépose tes syllabus et suis tes cours, tes crédits, ton horaire et tes examens au même endroit, jusqu'à la session de rattrapage.</p>
+    <div class="ctas"><a class="btn pri" href="app/">Ouvrir l'appli web</a><a class="btn sec" href="#telecharger">Télécharger</a></div>
+    <div class="plats"><span>Windows</span><span>Linux</span><span>Android</span><span>iPhone</span><span>Navigateur</span></div>
+  </div>
+  <img class="shot" src="accueil.jpg" alt="Écran d'accueil de Mon parcours : salutation, crédits validés, à faire cette semaine, compte à rebours, conseil du jour" width="1100" height="1181">
+</div></header>
+
+<section id="fonctions"><div class="wrap">
+  <div class="sh"><h2>Tout ton parcours, sans tableur.</h2><p>Pensé pour le système belge : PAE, crédits ECTS, quadrimestres et seconde session.</p></div>
+  <div class="feats">
+    <div class="f"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg><h3>Import du PAE</h3><p>Dépose le PDF ou colle le texte : cours, codes, crédits et quadrimestres sont repérés automatiquement.</p></div>
+    <div class="f"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M9 8h6M9 12h6"/></svg><h3>Syllabus lus pour toi</h3><p>Titulaire, chapitres, modalités d'évaluation et dates d'examen extraits du PDF, même hors ligne.</p></div>
+    <div class="f"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><h3>Horaire par lien</h3><p>Colle le lien iCal de ton université (ADE, Celcat…) : ta semaine de cours s'affiche jour par jour.</p></div>
+    <div class="f"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><h3>Échéances et compte à rebours</h3><p>Examens, travaux, interros : tout est daté, et la prochaine échéance s'affiche en grand.</p></div>
+    <div class="f"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><h3>Rattrapage Q3</h3><p>Une note sous 10/20 fait passer le cours en session d'août, avec son examen et sa note de rattrapage.</p></div>
+    <div class="f"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><h3>Analyse</h3><p>Taux de réussite, moyenne pondérée, effort par crédit, matière revue et cours à surveiller.</p></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <div class="sh"><h2>À quoi ça ressemble</h2><p>Cinq modèles d'affichage. Nuit est celui par défaut.</p></div>
+  <div class="gal">
+    <figure><img class="shot" src="accueil-analyse.jpg" alt="Accueil et page Analyse" loading="lazy"><figcaption>Accueil et analyse de tes résultats</figcaption></figure>
+    <figure><img class="shot" src="modeles.jpg" alt="Les cinq modèles d'affichage" loading="lazy"><figcaption>Les modèles d'affichage</figcaption></figure>
+    <figure><img class="shot" src="menu.jpg" alt="Menu à trois barres" loading="lazy"><figcaption>Le menu à trois barres</figcaption></figure>
+  </div>
+</div></section>
+
+<section id="telecharger"><div class="wrap">
+  <div class="sh"><h2>Télécharger</h2><p>Gratuit et open source. Tes données restent sur ton appareil.</p></div>
+  <div class="dl">
+    <div class="d web"><h3>Appli web</h3><p>Directement dans le navigateur, sur n'importe quel appareil. Installable sur l'écran d'accueil et utilisable hors ligne.</p><a class="btn pri" href="app/">Ouvrir</a></div>
+    <div class="d"><h3>Windows</h3><p>Installeur .exe ou .msi, Windows 10 et 11. Si SmartScreen avertit : « Informations complémentaires », puis « Exécuter quand même ».</p><a class="btn sec" href="https://github.com/KevPerfect/mon-parcours/releases/latest">Télécharger</a></div>
+    <div class="d"><h3>Linux</h3><p>AppImage, .deb (Ubuntu, Debian) ou .rpm (Fedora).</p><a class="btn sec" href="https://github.com/KevPerfect/mon-parcours/releases/latest">Télécharger</a></div>
+    <div class="d"><h3>Android</h3><p>Fichier .apk : ouvre-le sur ton téléphone et autorise l'installation depuis cette source.</p><a class="btn sec" href="https://github.com/KevPerfect/mon-parcours/releases/latest/download/MonParcours-android.apk">Télécharger l'APK</a></div>
+  </div>
+</div></section>
+
+<section id="iphone" class="band"><div class="wrap two">
+  <div class="sh" style="margin:0"><h2>Sur iPhone, en 3 gestes</h2><p>Pas besoin d'ordinateur ni d'App Store : l'appli web s'installe comme une vraie app, avec son icône, et fonctionne hors ligne.</p></div>
+  <ol class="steps">
+    <li>Ouvre <a href="app/">l'appli web</a> dans Safari.</li>
+    <li>Touche le bouton Partager (le carré avec une flèche).</li>
+    <li>Choisis « Sur l'écran d'accueil », puis « Ajouter ». L'icône KP apparaît avec tes autres apps.</li>
+  </ol>
+</div></section>
+
+<footer><div class="wrap">
+  <span class="by"><span class="kp">KP</span>Conçu et développé par <strong style="color:var(--ink)">Kev Perfect</strong></span>
+  <span>Licence MIT · <a href="https://github.com/KevPerfect/mon-parcours">Code source sur GitHub</a></span>
+</div></footer>
+</body>
+</html>

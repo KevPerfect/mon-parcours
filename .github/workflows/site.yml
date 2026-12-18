@@ -1,0 +1,59 @@
+name: Publier le site
+
+# Publie le site sur GitHub Pages : page de présentation (site/)
+# et appli web installable (www/ dans /app). Activer une fois :
+# Settings › Pages › Source : « GitHub Actions ».
+
+on:
+  push:
+    branches: [main]
+    paths: ['www/**', 'site/**', '.github/workflows/site.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Assembler le site
+        run: |
+          mkdir -p _site
+          cp -R site/. _site/
+          cp -R www/. _site/app/
+          # appli web installable : manifeste, icône iPhone, travail hors ligne
+          python3 - <<'PY'
+          p='_site/app/index.html'
+          s=open(p,encoding='utf-8').read()
+          head='''<link rel="manifest" href="manifest.webmanifest">
+          <link rel="apple-touch-icon" href="icon-180.png">
+          <link rel="icon" href="icon-192.png">
+          <meta name="theme-color" content="#0b0b12">
+          <meta name="apple-mobile-web-app-capable" content="yes">
+          <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+          <meta name="apple-mobile-web-app-title" content="Mon parcours">
+          <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+          '''
+          s=s.replace('</head>',head+'</head>',1)
+          open(p,'w',encoding='utf-8').write(s)
+          PY
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploiement
+        uses: actions/deploy-pages@v4

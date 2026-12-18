@@ -4,6 +4,10 @@ Application de gestion de parcours universitaire construite à partir du PAE (pr
 
 **Conception et développement : Kev Perfect (KP)**
 
+## Site web
+
+Site et appli web : https://kevperfect.github.io/mon-parcours/ (l'appli est dans `/app`, installable sur l'écran d'accueil de l'iPhone avec Safari › Partager › « Sur l'écran d'accueil »).
+
 ## Télécharger
 
 Les fichiers prêts à installer se trouvent dans la page [Releases](../../releases/latest) :
@@ -32,6 +36,7 @@ Les applications installées lisent elles-mêmes le PAE et les syllabus PDF, san
 
 ```
 mon-parcours/
+├── site/                    site web (présentation) et fichiers de l'appli web installable
 ├── www/                     l'application (index.html) et vendor/pdfjs (lecture des PDF hors ligne)
 ├── src-tauri/               version bureau Windows et Linux (Tauri, Rust)
 ├── capacitor.config.json    version mobile Android et iOS (Capacitor)

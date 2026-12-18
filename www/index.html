@@ -549,9 +549,9 @@ async function syncHoraire(manual){
   if(!/^https?:\/\/[^\s"'`$;&|<>\\^]+$/i.test(url)){if(manual)$('hStatus').textContent='Ce lien n’est pas valide. Il doit commencer par https:// (ou webcal://).';return}
   if(url!==S.horaire.url){S.horaire.url=url;persist('horaire')}
   const st=$('hStatus');
-  if(NATIVE){if(st)st.textContent='Synchronisation de ton horaire…';
+  if(NATIVE||!window.claude?.use){if(st)st.textContent='Synchronisation de ton horaire…';
     try{const txt=await nativeGet(url);if(!/BEGIN:VCALENDAR/.test(txt))throw new Error('le lien ne renvoie pas un calendrier iCal');const ev=parseICS(txt);setHoraire(ev,url);if($('hStatus'))$('hStatus').textContent=ev.length+' séances importées.'}
-    catch(e){if($('hStatus'))$('hStatus').textContent='Synchronisation impossible : '+String(e?.message||e)}
+    catch(e){if($('hStatus'))$('hStatus').textContent=NATIVE?'Synchronisation impossible : '+String(e?.message||e):'Ton navigateur bloque la lecture directe de ce lien. Ouvre-le avec « Ouvrir le lien », télécharge le fichier .ics et dépose-le juste en dessous. L’app installée (Windows, Linux, Android) le fait toute seule.'}
     return}
   if(!S.desktop?.childProcess){if(manual&&st)st.textContent='Lien enregistré. La synchronisation automatique fonctionne dans l’app installée sur ton ordinateur (bouton « Installer l’app »). Ici, ouvre le lien et dépose le fichier .ics juste en dessous.';renderHoraire();return}
   if(st)st.textContent='Synchronisation de ton horaire…';
@@ -833,7 +833,7 @@ let pdfReady=null;
 function loadPdf(){
   if(pdfReady)return pdfReady;
   const load=src=>new Promise((r,j)=>{const s=document.createElement('script');s.src=src;s.onload=r;s.onerror=j;document.head.append(s)});
-  const base=NATIVE?'vendor/pdfjs/':'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  const base=(NATIVE||!window.claude?.use)?'vendor/pdfjs/':'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
   pdfReady=load(base+'pdf.min.js').then(()=>load(base+'pdf.worker.min.js')).then(()=>{pdfjsLib.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.js';return pdfjsLib});
   return pdfReady;
 }
