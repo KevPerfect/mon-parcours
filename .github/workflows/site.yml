@@ -1,8 +1,7 @@
 name: Publier le site
 
-# Publie le site sur GitHub Pages : page de présentation (site/)
-# et appli web installable (www/ dans /app). Activer une fois :
-# Settings › Pages › Source : « GitHub Actions ».
+# Publie le site sur GitHub Pages (branche gh-pages) : page de
+# présentation (site/) et appli web installable (www/ dans /app).
 
 on:
   push:
@@ -11,9 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 concurrency:
   group: pages
@@ -22,14 +19,8 @@ concurrency:
 jobs:
   publier:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploiement.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-        with:
-          enablement: true
       - name: Assembler le site
         run: |
           mkdir -p _site
@@ -52,8 +43,10 @@ jobs:
           open(p,'w',encoding='utf-8').write(s)
           PY
           touch _site/.nojekyll
-      - uses: actions/upload-pages-artifact@v3
+      - uses: peaceiris/actions-gh-pages@v4
         with:
-          path: _site
-      - id: deploiement
-        uses: actions/deploy-pages@v4
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: _site
+          publish_branch: gh-pages
+          user_name: Kev Perfect
+          user_email: 166146979+KevPerfect@users.noreply.github.com
