@@ -756,7 +756,7 @@ function renderDrawer(){
 
    ${c.rattrapage?`<div class="panel" style="border-color:var(--warn)"><strong style="color:var(--warn)">Session de rattrapage (Q3)</strong><p style="margin:6px 0 0">Note sous 10/20 : ce cours passe en seconde session. L’examen est prévu en août (${augustYear()}). Mets la date exacte dans les échéances dès qu’elle est connue, puis encode ta note de rattrapage.</p></div>`:''}
    <div class="panel">
-    <div class="sec-h"><h2 style="font-size:19px">Syllabus</h2>${sy?`<button class="btn small" data-ai id="aiSyl" ${S.sample?'':'hidden'}>Analyser avec Claude</button>`:''}</div>
+    <div class="sec-h"><h2 style="font-size:19px">Syllabus</h2>${sy?`<button class="btn small" id="aiSyl">${S.sample?'Analyser avec Claude':'Analyser le syllabus'}</button>`:''}</div>
     ${sy?`<p style="margin:0 0 10px"><strong>${esc(sy.name)}</strong> <span class="muted">${sy.size?Math.round(sy.size/1024)+' Ko':''}</span></p>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost small" id="sylOpen">Ouvrir le PDF</button><label class="btn ghost small" style="margin:0;color:var(--ink);font-size:14px;display:inline-flex;align-items:center">Remplacer<input type="file" id="sylFile" accept="application/pdf,.pdf" hidden></label><button class="btn ghost small" id="sylDel">Retirer</button></div>`
      :`<div class="drop" id="sylDrop"><p style="margin:0 0 10px"><strong>Dépose le syllabus (PDF)</strong></p><input type="file" id="sylFile" accept="application/pdf,.pdf" aria-label="Syllabus"></div>`}
@@ -833,7 +833,7 @@ let pdfReady=null;
 function loadPdf(){
   if(pdfReady)return pdfReady;
   const load=src=>new Promise((r,j)=>{const s=document.createElement('script');s.src=src;s.onload=r;s.onerror=j;document.head.append(s)});
-  const base='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  const base=NATIVE?'vendor/pdfjs/':'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
   pdfReady=load(base+'pdf.min.js').then(()=>load(base+'pdf.worker.min.js')).then(()=>{pdfjsLib.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.js';return pdfjsLib});
   return pdfReady;
 }
@@ -844,16 +844,42 @@ async function pdfText(blob,max=60){
   for(let i=1;i<=Math.min(doc.numPages,max);i++){const p=await doc.getPage(i);const tc=await p.getTextContent();let line='',y=null;for(const it of tc.items){const yy=it.transform?.[5];if(y!=null&&Math.abs(yy-y)>2){out+=line.trim()+'\n';line=''}line+=it.str+' ';y=yy}out+=line.trim()+'\n'}
   return out;
 }
+/* lecture du syllabus sans Claude : sections, titulaire, chapitres et dates */
+const MOIS={janvier:1,février:2,fevrier:2,mars:3,avril:4,mai:5,juin:6,juillet:7,août:8,aout:8,septembre:9,octobre:10,novembre:11,décembre:12,decembre:12};
+function analyseLocal(txt){
+  const L=txt.split('\n').map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean);
+  const bare=l=>l.replace(/^[\d.\s)\-–•]+/,'');
+  const HEAD=/^(contenus?|objectifs?|acquis d.apprentissage|description|programme|plan du cours|table des mati[eè]res|m[ée]thodes? d.[ée]valuation|modes? d.[ée]valuation|modalit[ée]s d.[ée]valuation|[ée]valuation|pr[ée]-?requis|bibliographie|supports?|m[ée]thodes? d.enseignement|organisation|r[ée]f[ée]rences|titulaires?|enseignants?|langue|volume horaire|cr[ée]dits|r[ée]sum[ée])\b/i;
+  const isHead=l=>l.length<80&&HEAD.test(bare(l));
+  const section=re=>{const i=L.findIndex(l=>isHead(l)&&re.test(bare(l)));if(i<0)return [];const out=[];const after=L[i].split(/[:：]/).slice(1).join(':').trim();if(after)out.push(after);for(let j=i+1;j<L.length&&out.length<16;j++){if(isHead(L[j]))break;out.push(L[j])}return out};
+  const cut=(a,n)=>{const t=a.join(' ').replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n).replace(/\s\S*$/,'')+'…':t};
+  const contenu=section(/^(contenu|description|programme|plan du cours|table des mati|r[ée]sum)/i),obj=section(/^(objectif|acquis)/i),ev=section(/[ée]valuation/i),pre=section(/^pr[ée]-?requis/i);
+  let tit='';for(const l of L){const m=bare(l).match(/^(titulaires?|enseignants?|professeurs?|responsables?)(?: du cours)?\s*[:\-–]\s*(.{3,120})/i);if(m){tit=m[2];break}}
+  if(!tit){const i=L.findIndex(l=>/^(titulaires?|enseignants?)\s*:?$/i.test(l));if(i>=0&&L[i+1]&&L[i+1].length<120)tit=L[i+1]}
+  const em=txt.match(/(\d{1,2}(?:[.,]\d{1,2})?)\s*(?:cr[ée]dits|ects)/i);
+  const chRe=/^(?:chapitre|chap\.?|partie|module|le[çc]on|s[ée]ance|th[èe]me|unit[ée])\s*[\dIVX]+\s*[:.\-–)]?\s*(.{3,100})$/i,numRe=/^(\d{1,2})[.)]\s+([A-ZÀ-ÖÙ-Ý].{3,100})$/;
+  const seen=new Set(),chap=[];const add=t=>{t=t.replace(/[.;:]+$/,'').trim();const k=t.toLowerCase();if(t.length>3&&!seen.has(k)&&chap.length<30){seen.add(k);chap.push(t)}};
+  for(const l of L){let m=l.match(chRe);if(m){add(m[1]);continue}}
+  if(chap.length<2){for(const l of contenu){const m=l.match(numRe)||l.match(/^[•\-–*▪◦]\s*(.{4,100})$/);if(m)add(m[2]||m[1])}}
+  if(chap.length<2){let n=0;for(const l of L){const m=l.match(numRe);if(m&&+m[1]===n+1){add(m[2]);n++}}}
+  const ech=[];const KW=/(examen|interrogation|interro|test|travail|projet|rapport|remise|d[ée]p[ôo]t|labo|tp|partiel)/i;
+  for(const l of L){if(!KW.test(l))continue;let d=null;let m=l.match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/);
+    if(m){let y=+m[3];if(y<100)y+=2000;d=[y,+m[2],+m[1]]}else{m=l.toLowerCase().match(/(\d{1,2})(?:er)?\s+(janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre)\s+(\d{4})/);if(m)d=[+m[3],MOIS[m[2].replace('û','u')]||MOIS[m[2]],+m[1]]}
+    if(d&&d[1]>=1&&d[1]<=12&&d[2]>=1&&d[2]<=31){const k=l.match(KW)[1].toLowerCase();ech.push({titre:l.slice(0,120),date:`${d[0]}-${String(d[1]).padStart(2,'0')}-${String(d[2]).padStart(2,'0')}`,type:/examen|partiel/.test(k)?'examen':/interro|test/.test(k)?'interro':/labo|tp/.test(k)?'labo':'travail'})}}
+  return {resume:cut(obj.length?obj:contenu,600),evaluation:cut(ev,700),prerequis:cut(pre,300),titulaire:tit,ects:em?num(em[1]):null,chapitres:chap,echeances:ech.slice(0,10)};
+}
 async function analyseSyl(c){
   const st=$('sylStatus'),b=$('aiSyl');b.disabled=true;st.textContent='Lecture du PDF…';
   try{
     const blob=await getSylBlob(c);const txt=(await pdfText(blob)).slice(0,40000);
     if(txt.trim().length<50)throw new Error('Le PDF ne contient pas de texte lisible (document scanné ?).');
-    st.textContent='Claude lit le syllabus…';
-    const r=await S.sample.json(`Tu aides un étudiant universitaire belge. Voici le texte du syllabus (fiche descriptive) du cours « ${c.nom} »${c.code?' ('+c.code+')':''}. Réponds UNIQUEMENT avec un objet JSON :
+    let r=null;
+    if(!S.sample){st.textContent='Lecture du syllabus…';r=analyseLocal(txt)}
+    else{st.textContent='Claude lit le syllabus…';
+    r=await S.sample.json(`Tu aides un étudiant universitaire belge. Voici le texte du syllabus (fiche descriptive) du cours « ${c.nom} »${c.code?' ('+c.code+')':''}. Réponds UNIQUEMENT avec un objet JSON :
 {"resume":"3 à 5 phrases sur le contenu et les objectifs","evaluation":"modalités d'évaluation précises (examen écrit/oral, pondérations, travaux, session)","prerequis":"prérequis ou chaîne vide","titulaire":"nom du ou des titulaires ou chaîne vide","ects":nombre ou null,"chapitres":["titres courts des chapitres ou thèmes, dans l'ordre"],"echeances":[{"titre":"...","date":"AAAA-MM-JJ ou chaîne vide","type":"examen|travail|interro|labo|autre"}]}
 Texte du syllabus :
-"""${txt}"""`,{modelTier:'default'});
+"""${txt}"""`,{modelTier:'default'}).catch(e=>{if(e?.code==='not_granted'||e?.code==='capability_disabled')return analyseLocal(txt);throw e})}
     const parts=[];
     if(r.resume)parts.push('Résumé\n'+r.resume);
     if(r.evaluation)parts.push('Évaluation\n'+r.evaluation);
@@ -881,11 +907,11 @@ function parseLocal(t){
     const line=raw.replace(/\s+/g,' ').trim();
     const m=line.match(/\b([A-Z]{2,8}[-\s]?\d{3,5}[A-Z]?)\b/);if(!m)continue;
     const code=m[1].replace(/\s/,'');if(seen.has(code))continue;
-    let ects=null;const e=line.match(/(\d{1,2}(?:[.,]5)?)\s*(?:ects|crédits?|credits?|cr\b)/i);if(e)ects=num(e[1]);
+    let ects=null;const e=line.match(/(\d{1,2}(?:[.,]\d{1,2})?)\s*(?:ects|crédits?|credits?|cr\b)/i);if(e)ects=num(e[1]);
     let rest=line.replace(m[0],' ');
-    if(ects==null){const n=[...rest.matchAll(/(?:^|\s)(\d{1,2}(?:[.,]5)?)(?=\s|$)/g)].filter(x=>num(x[1])>0&&num(x[1])<=30);if(n.length){const l=n[n.length-1];ects=num(l[1]);rest=rest.slice(0,l.index)+' '+rest.slice(l.index+l[0].length)}}
+    if(ects==null){const n=[...rest.matchAll(/(?:^|\s)(\d{1,2}(?:[.,]\d{1,2})?)(?=\s|$)/g)].filter(x=>num(x[1])>0&&num(x[1])<=30);if(n.length){const l=n[n.length-1];ects=num(l[1]);rest=rest.slice(0,l.index)+' '+rest.slice(l.index+l[0].length)}}
     const q=/\bannuel(le)?\b|\bQ1\s*(?:et|\+|&|-)\s*Q2\b/i.test(line)?'Annuel':/\bQ2\b|2e quadri|second quadri/i.test(line)?'Q2':/\bQ1\b|1er quadri|premier quadri/i.test(line)?'Q1':'';
-    const nom=rest.replace(/\d{1,2}(?:[.,]5)?\s*(?:ects|crédits?|credits?|cr\b)/ig,'').replace(/\b(Q1|Q2|annuel(le)?)\b/ig,'').replace(/[|;:\t]+/g,' ').replace(/\s+/g,' ').trim();
+    const nom=rest.replace(/\d{1,2}(?:[.,]\d{1,2})?\s*(?:ects|crédits?|credits?|cr\b)/ig,'').replace(/\b(Q1|Q2|annuel(le)?)\b/ig,'').replace(/[|;:\t]+/g,' ').replace(/\s+/g,' ').trim();
     seen.add(code);out.push({code,nom:nom||code,ects:ects??5,quadri:q||'Q1',titulaire:''});
   }
   return out;

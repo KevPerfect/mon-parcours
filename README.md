@@ -26,13 +26,13 @@ Les fichiers prêts à installer se trouvent dans la page [Releases](../../relea
 - Minuteur d'étude, 5 modèles d'affichage (Nuit par défaut), menu à trois barres
 - Sauvegarde et restauration des données (JSON)
 
-Dans les applications installées, les données restent sur l'appareil. Les fonctions qui utilisent Claude (lecture du PAE et des syllabus, plan de révision) et la synchronisation entre appareils existent seulement dans la version Claude de l'application.
+Les applications installées lisent elles-mêmes le PAE et les syllabus PDF, sans connexion : cours, crédits, titulaire, chapitres, modalités d'évaluation et dates d'examen ou de remise. Les données restent sur l'appareil. Le plan de révision généré et la synchronisation entre appareils existent seulement dans la version Claude de l'application.
 
 ## Contenu du dépôt
 
 ```
 mon-parcours/
-├── www/                     l'application (index.html : HTML, CSS, JavaScript)
+├── www/                     l'application (index.html) et vendor/pdfjs (lecture des PDF hors ligne)
 ├── src-tauri/               version bureau Windows et Linux (Tauri, Rust)
 ├── capacitor.config.json    version mobile Android et iOS (Capacitor)
 ├── assets/                  icône et écran de démarrage mobiles
