@@ -4,6 +4,8 @@ Application de gestion de parcours universitaire construite à partir du PAE (pr
 
 **Conception et développement : Kev Perfect (KP)**
 
+🌐 **Site et appli web : [kevperfect.github.io/mon-parcours](https://kevperfect.github.io/mon-parcours/)**
+
 ## Site web
 
 Site et appli web : https://kevperfect.github.io/mon-parcours/ (l'appli est dans `/app`, installable sur l'écran d'accueil de l'iPhone avec Safari › Partager › « Sur l'écran d'accueil »).
