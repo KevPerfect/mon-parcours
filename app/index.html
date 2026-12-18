@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon parcours PAE</title>
+<meta name="author" content="Kev Perfect (KP)">
+<meta name="claude:search" content="Application pour gérer son parcours universitaire à partir de son PAE (programme annuel de l'étudiant) : liste des cours avec crédits ECTS, quadrimestre, statut et note sur 20. On y dépose les syllabus en PDF, on suit l'avancement des chapitres, les échéances et examens, la session de rattrapage, l’horaire des cours importé par lien, le temps d'étude avec un minuteur, et on calcule sa moyenne pondérée. Ressemble à un carnet de bord étudiant ou un tableau de bord de cursus, en bleu nuit avec un accent magenta.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;800&family=Red+Hat+Text:wght@400;500;700&family=Archivo:wdth,wght@100..125,400..800&family=Outfit:wght@400;600;800&family=Nunito:wght@400;700;900&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#eef1f7,#070f26);--panel:light-dark(#fff,#0f1a3a);--ink:light-dark(#0b1630,#e8ecf7);--mute:light-dark(#56607a,#9aa5c4);
+--band:#0b1f4b;--acc:#e0115f;--acc2:light-dark(#c40e53,#ff4d8d);--line:light-dark(#d9deea,#22305a);--ok:light-dark(#1d7a46,#4cc987);--warn:light-dark(#a15c00,#ffb547);--bad:light-dark(#b3261e,#ff6b62);--soft:light-dark(#f4f6fb,#13204a)}
+:root{--fd:"Red Hat Display",system-ui,sans-serif;--fb:"Red Hat Text",system-ui,sans-serif;--hink:#fff;--hmute:#b9c4e4}
+:root[data-tpl=carnet]{--bg:light-dark(#ffffff,#0e0e0e);--panel:light-dark(#fff,#161616);--band:light-dark(#ffffff,#0e0e0e);--hink:light-dark(#111,#f2f2f2);--hmute:light-dark(#666,#aaa);--acc:#e4002b;--acc2:light-dark(#e4002b,#ff4d5e);--line:light-dark(#111,#3a3a3a);--soft:light-dark(#f1f1f1,#222);--fd:"Archivo",sans-serif;--fb:"Archivo",sans-serif}
+:root[data-tpl=carnet] header{border-bottom:6px solid var(--ink)}:root[data-tpl=carnet] .top h1{font-stretch:112%}:root[data-tpl=carnet] .panel,:root[data-tpl=carnet] .card{border-radius:2px}
+:root[data-tpl=croissance]{--bg:light-dark(#f3f6ef,#08170f);--panel:light-dark(#fff,#0f2419);--band:#0f3d2e;--acc:#d99a00;--acc2:light-dark(#a87400,#f2c14e);--line:light-dark(#d6e0d2,#1d3d2c);--soft:light-dark(#eaf0e5,#14301f);--fd:"Outfit",sans-serif;--fb:"Outfit",sans-serif;--hmute:#b8d4c4}
+:root[data-tpl=pastel]{--bg:light-dark(#fbf4ff,#160f24);--panel:light-dark(#fff,#21173a);--band:#6c4ad8;--acc:#ff6fa5;--acc2:light-dark(#d6336c,#ff8fbb);--line:light-dark(#eadcf7,#3a2b5e);--soft:light-dark(#f5ecff,#2c2050);--fd:"Nunito",sans-serif;--fb:"Nunito",sans-serif;--hmute:#e2d8ff}
+:root[data-tpl=pastel] .panel,:root[data-tpl=pastel] .card{border-radius:22px}:root[data-tpl=pastel] .btn{border-radius:999px}
+:root[data-tpl=nuit]{color-scheme:dark;--okb:#22d3ee;--curb:#6366f1;--ok:#4ade80;--bg:#0b0b12;--panel:#14141f;--ink:#ececf4;--mute:#9a9ab3;--band:#0b0b12;--acc:#0891b2;--acc2:#22d3ee;--line:#26263a;--soft:#1c1c2b;--fd:"Space Grotesk",sans-serif;--fb:"Space Grotesk",sans-serif;--hmute:#9a9ab3}
+:root[data-tpl=nuit] header{border-bottom:1px solid #26263a;background:radial-gradient(120% 140% at 0% 0%,#123044 0%,#0b0b12 60%)}
+:root[data-tpl=nuit] .top h1{letter-spacing:-.02em}
+:root[data-tpl=nuit] .btn:not(.ghost){background:#22d3ee;color:#041318}
+:root[data-tpl=nuit] .btn.ghost{border-color:#33334d}
+:root[data-tpl=nuit] .panel,:root[data-tpl=nuit] .card{background:linear-gradient(180deg,#171724,#12121c);border-color:#26263a}
+:root[data-tpl=nuit] .card{border-left-color:var(--c,var(--acc))}
+:root[data-tpl=nuit] .card:hover{border-color:#22d3ee;box-shadow:0 0 0 1px #22d3ee33,0 8px 30px #22d3ee14}
+:root[data-tpl=nuit] .kpi.hl b{color:#22d3ee;text-shadow:0 0 24px #22d3ee55}
+:root[data-tpl=nuit] .date.soon{background:#22d3ee;color:#041318}
+:root[data-tpl=nuit] input,:root[data-tpl=nuit] select,:root[data-tpl=nuit] textarea{background:#0f0f18;border-color:#2c2c44}
+:root[data-tpl=nuit] .dhead{background:#0f0f18}
+:root[data-tpl=nuit] .ai{background:#0e2230;border-color:#1b4a5e}
+:root[data-tpl=nuit] .s-en_cours{background:#0e2a36;color:#67e8f9}
+:root[data-tpl=nuit] ::selection{background:#22d3ee55}
+:root[data-tpl=nuit] .toast{background:#22d3ee;color:#041318}
+:root[data-tpl=nuit] .shade{background:#000a;backdrop-filter:blur(2px)}
+.tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.tpl .mini{display:block;padding:10px}.tpl .mini b{display:block;height:10px;border-radius:4px;margin:6px 0;opacity:.85}
+.tpl small{display:block;padding:0 10px 12px;font-size:13px;opacity:.8}
+.hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:stretch}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+.hello h2{font-size:clamp(32px,5vw,48px)}
+.ring{display:grid;place-items:center;text-align:center}
+.ring svg{width:min(240px,70vw);height:auto}
+.ring text{font-family:var(--fd)}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:18px}
+.act{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:left;text-decoration:none;color:var(--ink);font-weight:700;min-height:64px}
+.act:hover{border-color:var(--acc)}.act span{display:block;font-weight:400;font-size:14px;color:var(--mute)}
+.big-next b{font:800 clamp(44px,8vw,72px)/1 var(--fd);color:var(--acc2);display:block}
+.hb{display:grid;grid-template-columns:minmax(90px,180px) minmax(0,1fr) 56px;gap:10px;align-items:center;padding:5px 0;font-size:14px}
+.hb .tr{position:relative;height:16px;background:var(--soft);border-radius:4px}
+.hb .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:0 4px 4px 0}
+.hb .tr u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.5}
+.hb .tr s{position:absolute;top:2px;width:12px;height:12px;border-radius:50%;border:2px solid var(--ink);background:var(--panel);margin-left:-6px}
+.hb>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hb>span:last-child{text-align:right;font-weight:700}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+.weeks{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;align-items:end;height:150px}
+.weeks div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:12px;color:var(--mute)}
+.weeks i{display:block;width:70%;background:var(--acc);border-radius:4px 4px 0 0;min-height:2px}
+.risk li{align-items:flex-start}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:16px}
+.step{display:flex;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.step:first-of-type{border-top:0}
+.step i{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:14px;border:2px solid var(--line);color:var(--mute)}
+.step.ok i{background:var(--acc2);border-color:var(--acc2);color:var(--bg)}
+.step.ok span{color:var(--mute);text-decoration:line-through}
+.tip{font:600 19px/1.4 var(--fd);margin:4px 0 10px}
+.strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.strip a{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px;border-radius:12px;background:var(--soft);text-decoration:none;color:var(--ink);font-size:13px}
+.strip a.now{outline:2px solid var(--acc2)}
+.strip b{font:800 20px var(--fd)}
+.dots{display:flex;gap:3px;min-height:8px}.dots u{width:7px;height:7px;border-radius:50%;background:var(--acc2);text-decoration:none}.dots s{width:7px;height:7px;border-radius:2px;background:var(--warn);text-decoration:none}
+.sign{display:flex;gap:10px;align-items:center;padding:0 16px 30px;color:var(--mute);font-size:14px}
+.kp{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--acc);color:#fff;font:800 14px var(--fd);flex:none}
+:root[data-tpl=nuit] .kp{background:#22d3ee;color:#041318}
+.msign{margin-top:auto;padding-top:14px;display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mute)}
+.day{margin:14px 0 6px;font:700 15px var(--fd);text-transform:capitalize}
+.day.today{color:var(--acc2)}
+.ev{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;padding:10px 12px;border-radius:10px;background:var(--soft);border-left:5px solid var(--c,var(--line));margin:6px 0}
+.ev b{font:700 14px var(--fd)}.ev small{color:var(--mute);display:block}
+.wknav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.s-q3{background:light-dark(#fff1d6,#3d2a05);color:var(--warn)}
+.tpl{border:2px solid var(--line);border-radius:12px;padding:0;overflow:hidden;background:var(--panel);text-align:left}
+.tpl[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.tpl i{display:block;height:34px}.tpl em{display:block;height:22px;margin:8px;border-radius:6px}
+.tpl span{display:block;padding:0 10px 10px;font-weight:700;font-size:14px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--fb);overflow-x:clip}
+h1,h2,h3{font-family:var(--fd);line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}
+header{background:var(--band);color:var(--hink);padding:18px 16px 0}
+.wrap{max-width:1240px;margin:0 auto}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.top h1{font-size:clamp(28px,5vw,44px);font-weight:800}
+.top p{margin:4px 0 0;color:var(--hmute);font-size:15px}
+.sync{font-size:13px;color:var(--hmute)}
+header{padding-bottom:18px}
+.brand{display:flex;gap:14px;align-items:center}
+.burger{flex:none;width:48px;height:48px;border-radius:12px;border:1.5px solid var(--hmute);background:transparent;display:grid;place-content:center;gap:5px;padding:0}
+.burger i{display:block;width:22px;height:2.5px;border-radius:2px;background:var(--hink)}
+.burger:hover{border-color:var(--acc2)}
+.eyebrow{font-size:14px;color:var(--hmute);font-weight:700;margin:0}
+nav.menu{position:fixed;top:0;left:0;bottom:0;width:min(300px,85vw);background:var(--panel);border-right:1px solid var(--line);z-index:12;transform:translateX(-100%);transition:transform .2s;display:flex;flex-direction:column;padding:16px;gap:4px;overflow-y:auto}
+nav.menu.on{transform:none}
+@media(prefers-reduced-motion:reduce){nav.menu{transition:none}}
+.mhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.mhead strong{font:800 22px var(--fd)}
+nav.menu a{display:flex;align-items:center;gap:12px;color:var(--ink);text-decoration:none;padding:12px 14px;border-radius:10px;font-weight:700;min-height:48px}
+nav.menu a:hover{background:var(--soft)}
+nav.menu a[aria-current=page]{background:var(--acc);color:#fff}
+:root[data-tpl=nuit] nav.menu a[aria-current=page]{background:#22d3ee;color:#041318}
+nav.menu svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav.menu hr{border:0;border-top:1px solid var(--line);margin:8px 0;width:100%}
+#mShade{z-index:11}
+main{padding:20px 16px 60px}
+.btn{border:0;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:700;background:var(--acc);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.small{min-height:36px;padding:6px 12px;font-size:14px}
+header .btn.ghost{color:var(--hink);border-color:var(--hmute)}
+.btn:disabled{opacity:.5;cursor:default}
+input,select,textarea{background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px;width:100%}
+textarea{min-height:110px;resize:vertical}
+label{display:block;font-size:14px;font-weight:700;color:var(--mute);margin-bottom:4px}
+.panel{background:var(--panel);border-radius:16px;padding:20px;border:1px solid var(--line)}
+.grid{display:grid;gap:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px}
+.kpi b{display:block;font:800 clamp(36px,6vw,56px)/1 var(--fd)}
+.kpi span{color:var(--mute);font-size:14px}
+.kpi.hl b{color:var(--acc2)}
+.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.sec-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.sec-h h2{font-size:22px}
+.bar{height:12px;border-radius:6px;background:var(--soft);overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.qrow{margin:14px 0}
+.qrow .lab{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+.muted{color:var(--mute)}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.list li:first-child{border-top:0}
+.date{font:800 14px/1.1 var(--fd);text-align:center;width:52px;flex:none;padding:6px 0;border-radius:8px;background:var(--soft)}
+.date small{display:block;font-weight:500;font-size:12px}
+.date.soon{background:var(--acc);color:#fff}
+.pill{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px;white-space:nowrap}
+.s-a_suivre{background:var(--soft);color:var(--mute)}
+.s-en_cours{background:light-dark(#e3ecff,#1d3370);color:light-dark(#1f47b8,#9fbaff)}
+.s-reussi{background:light-dark(#dcf3e5,#123d27);color:var(--ok)}
+.s-echec{background:light-dark(#fde2e0,#4a1612);color:var(--bad)}
+.s-dispense{background:light-dark(#f3e8ff,#33204d);color:light-dark(#6b2fb3,#cfa6ff)}
+.filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.filters input{flex:1 1 220px;width:auto}
+.filters select{flex:0 1 180px;width:auto}
+.qh{font-size:15px;color:var(--mute);margin:22px 0 8px;display:flex;justify-content:space-between}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--c,var(--acc));border-radius:14px;padding:14px 16px;text-align:left;display:flex;flex-direction:column;gap:6px;width:100%}
+.card:hover{border-color:var(--acc)}
+.card .code{font:700 13px var(--fd);color:var(--mute);display:flex;justify-content:space-between;gap:8px}
+.card h3{font-size:18px}
+.card .meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--mute)}
+.empty{text-align:center;padding:40px 16px}
+.empty h2{font-size:26px;margin-bottom:8px}
+/* drawer */
+.shade{position:fixed;inset:0;background:#0008;z-index:10;display:none}
+.shade.on{display:block}
+aside.drawer{position:fixed;top:0;right:0;bottom:0;width:min(620px,100%);background:var(--bg);z-index:11;transform:translateX(100%);transition:transform .2s;overflow-y:auto;padding:0 0 40px}
+aside.drawer.on{transform:none}
+@media(prefers-reduced-motion:reduce){aside.drawer{transition:none}}
+.dhead{background:var(--band);color:var(--hink);border-bottom:1px solid var(--line);padding:16px;position:sticky;top:0;z-index:2;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.dhead h2{font-size:22px}
+.dbody{padding:16px;display:grid;gap:16px}
+.f2{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:18px;text-align:center}
+.drop.over{border-color:var(--acc);background:var(--soft)}
+.chk{display:flex;gap:10px;align-items:center;padding:6px 0}
+.chk input[type=checkbox]{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--acc)}
+.chk span{flex:1}
+.chk.done span{text-decoration:line-through;color:var(--mute)}
+.x{background:none;border:0;color:var(--mute);font-size:20px;min-width:36px;min-height:36px;border-radius:8px}
+.x:hover{color:var(--bad)}
+.addrow{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.addrow input{flex:1 1 160px;width:auto}
+.addrow select{flex:0 1 130px;width:auto}
+.ai{background:light-dark(#fff3f7,#2a1030);border:1px solid light-dark(#f6c2d6,#5a2350);border-radius:14px;padding:14px;white-space:pre-wrap;font-size:15px}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute)}
+td input{min-height:36px;padding:6px 8px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;z-index:20;display:none;max-width:90vw}
+.toast.on{display:block}
+.timer b{font:800 clamp(48px,10vw,72px)/1 var(--fd);display:block;margin:8px 0}
+.hours li span:first-child{flex:1}
+.modal{position:fixed;inset:0;display:none;place-items:center;background:#0008;z-index:30;padding:16px}
+.modal.on{display:grid}
+.modal .panel{max-width:440px;width:100%}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script><link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0b0b12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mon parcours">
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top">
+    <div class="brand"><button class="burger" id="burger" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="nav"><i></i><i></i><i></i></button>
+      <div><p class="eyebrow">Mon parcours</p><h1 id="pageTitle">Accueil</h1><p id="sub">Programme annuel de l'étudiant</p></div></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <span class="sync" id="sync">Connexion…</span>
+      <button class="btn ghost small" id="installBtn" hidden>Installer l'app</button>
+    </div>
+  </div>
+</div></header>
+<div class="shade" id="mShade"></div>
+<nav id="nav" class="menu" aria-label="Menu principal" aria-hidden="true">
+  <div class="mhead"><strong>Menu</strong><button class="x" id="mClose" aria-label="Fermer le menu">×</button></div>
+  <a href="#accueil"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</a>
+  <a href="#tableau"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Tableau de bord</a>
+  <a href="#cours"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/></svg>Cours</a>
+  <a href="#horaire"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Horaire</a>
+  <a href="#echeances"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Échéances</a>
+  <a href="#etude"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg>Étude</a>
+  <a href="#analyse"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Analyse</a>
+  <hr>
+  <a href="#modele"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.5"/><circle cx="12" cy="7.5" r="1.5"/><circle cx="16" cy="10" r="1.5"/><path d="M12 21a3 3 0 0 1 0-6h2"/></svg>Modèle d'affichage</a>
+  <a href="#importer"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>Importer et réglages</a>
+  <div class="msign"><span class="kp">KP</span><span>Conçu par <strong>Kev Perfect</strong></span></div>
+</nav>
+
+<main class="wrap">
+  <section id="v-loading" class="empty"><h2>Chargement de ton parcours…</h2><p class="muted" id="loadMsg">Synchronisation de tes données.</p><button class="btn ghost" id="offlineBtn" hidden>Continuer sur cet appareil seulement</button></section>
+
+  <section id="v-accueil" hidden></section>
+  <section id="v-tableau" hidden></section>
+  <section id="v-analyse" hidden></section>
+  <section id="v-modele" hidden>
+    <div class="panel">
+      <div class="sec-h"><h2>Modèle d'affichage</h2><span class="muted">Ton choix suit ton compte sur tous tes appareils</span></div>
+      <div class="tpls big" id="tpls"></div>
+    </div>
+  </section>
+
+  <section id="v-cours" hidden>
+    <div class="filters">
+      <input id="q" type="search" placeholder="Rechercher un cours, un code, un titulaire…" aria-label="Rechercher">
+      <select id="fq" aria-label="Quadrimestre"><option value="">Tous les quadrimestres</option><option>Q1</option><option>Q2</option><option>Annuel</option><option value="Q3">Q3 · Rattrapage</option></select>
+      <select id="fs" aria-label="Statut"><option value="">Tous les statuts</option></select>
+      <button class="btn" id="addCourse">Ajouter un cours</button>
+    </div>
+    <div id="coursList"></div>
+  </section>
+
+  <section id="v-echeances" hidden></section>
+  <section id="v-horaire" hidden>
+    <div class="panel">
+      <div class="sec-h"><h2>Lien de ma planification</h2><span class="muted" id="hSynced"></span></div>
+      <p class="muted" style="margin-top:0">Colle le lien d’abonnement de ton horaire (format iCal, .ics ou webcal://), que ton université donne dans son outil d’horaire (ADE, Celcat…), via « Exporter » ou « S’abonner ».</p>
+      <div class="addrow" style="margin-top:0"><input id="hUrl" type="url" placeholder="https://…/planning.ics" aria-label="Lien de l’horaire"><button class="btn" id="hSync">Synchroniser</button><a class="btn ghost" id="hOpen" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center" hidden>Ouvrir le lien</a></div>
+      <p class="muted" id="hStatus" style="font-size:14px;margin:8px 0 0"></p>
+      <details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Pas d’app de bureau ? Importer le fichier .ics</summary>
+        <p class="muted" style="font-size:14px">Ouvre le lien, télécharge le fichier .ics, puis dépose-le ici.</p>
+        <input type="file" id="hFile" accept=".ics,text/calendar" aria-label="Fichier .ics">
+      </details>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <div class="sec-h"><h2 id="hWeek">Cette semaine</h2><div class="wknav"><button class="btn ghost small" id="hPrev">Semaine précédente</button><button class="btn ghost small" id="hNow">Aujourd’hui</button><button class="btn ghost small" id="hNext">Semaine suivante</button></div></div>
+      <div id="hList"></div>
+    </div>
+  </section>
+
+  <section id="v-etude" hidden>
+    <div class="two">
+      <div class="panel timer">
+        <div class="sec-h"><h2>Minuteur d'étude</h2><span class="muted" id="tPhase">Session de travail</span></div>
+        <label for="tCourse">Je travaille sur</label>
+        <select id="tCourse"></select>
+        <b id="tClock">25:00</b>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" id="tStart">Démarrer</button>
+          <button class="btn ghost" id="tReset">Réinitialiser</button>
+          <select id="tLen" aria-label="Durée" style="width:auto"><option value="25">25 min</option><option value="45">45 min</option><option value="50">50 min</option><option value="90">90 min</option></select>
+        </div>
+        <p class="muted" style="font-size:14px">Chaque session terminée est ajoutée au temps d'étude du cours. Une pause de 5 minutes suit automatiquement.</p>
+      </div>
+      <div class="panel">
+        <div class="sec-h"><h2>Temps d'étude par cours</h2></div>
+        <ul class="list hours" id="hours"></ul>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <div class="sec-h"><h2>Plan de révision</h2><button class="btn" id="planBtn">Générer avec Claude</button></div>
+      <p class="muted" id="planHint">Claude construit un planning de révision à partir de tes échéances, des chapitres restants et des crédits de chaque cours.</p>
+      <div id="planOut"></div>
+    </div>
+  </section>
+
+  <section id="v-importer" hidden>
+    <div class="two">
+      <div class="panel">
+        <div class="sec-h"><h2>Importer mon PAE</h2></div>
+        <p class="muted" style="margin-top:0">Dépose le PDF de ton PAE ou colle son texte. L'appli repère les cours, les crédits ECTS et les quadrimestres ; tu vérifies avant d'ajouter.</p>
+        <div class="drop" id="paeDrop">
+          <p style="margin:0 0 10px"><strong>Glisse ton PAE (PDF) ici</strong></p>
+          <input type="file" id="paeFile" accept="application/pdf,.pdf,.txt" aria-label="Fichier du PAE">
+        </div>
+        <label for="paeText" style="margin-top:14px">Ou colle le texte du PAE</label>
+        <textarea id="paeText" placeholder="LINFO1101  Introduction à la programmation  6 crédits  Q1&#10;LMAT1101  Mathématiques 1  5 crédits  Annuel"></textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <button class="btn" id="paeGo">Repérer les cours</button>
+          <span class="muted" id="paeStatus" style="align-self:center;font-size:14px"></span>
+        </div>
+        <div id="paePreview" style="margin-top:16px"></div>
+      </div>
+      <div class="grid">
+        <div class="panel">
+          <div class="sec-h"><h2>Mon année</h2></div>
+          <div class="f2">
+            <div><label for="sAnnee">Année académique</label><input id="sAnnee" placeholder="2026-2027"></div>
+            <div><label for="sObj">Objectif ECTS</label><input id="sObj" type="number" min="0" max="120"></div>
+          </div>
+          <div style="margin-top:12px"><label for="sProg">Programme / bloc</label><input id="sProg" placeholder="Bachelier en informatique, bloc 2"></div>
+        </div>
+        <div class="panel">
+          <div class="sec-h"><h2>Sauvegarde</h2></div>
+          <p class="muted" style="margin-top:0;font-size:15px">Copie tes données pour les garder ailleurs, ou colle une sauvegarde pour la restaurer. Les PDF des syllabus restent stockés dans l'appli.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn ghost" id="bkCopy">Copier la sauvegarde</button>
+            <button class="btn ghost" id="bkShow">Restaurer…</button>
+          </div>
+          <div id="bkArea" hidden style="margin-top:10px">
+            <textarea id="bkText" aria-label="Sauvegarde à restaurer" placeholder="Colle ici une sauvegarde"></textarea>
+            <button class="btn" id="bkRestore" style="margin-top:8px">Restaurer ces données</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="shade" id="shade"></div>
+<aside class="drawer" id="drawer" aria-hidden="true"></aside>
+<div class="modal" id="modal"><div class="panel"><p id="mTxt" style="margin-top:0"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn ghost" id="mNo">Annuler</button><button class="btn" id="mYes">Confirmer</button></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STATUTS={a_suivre:'À suivre',en_cours:'En cours',reussi:'Réussi',echec:'Échec',dispense:'Dispensé'};
+const TYPES={examen:'Examen',travail:'Travail',interro:'Interrogation',labo:'Labo / TP',autre:'Autre'};
+const COLORS=['#e0115f','#2f6fe4','#13a07a','#f08a00','#8a3ffc','#00a3c4','#d1386b','#5a6b00'];
+const LS='pae.v1';
+const NATIVE=!!(window.__TAURI__||window.Capacitor?.isNativePlatform?.());
+async function nativeGet(url){const f=window.__TAURI__?.http?.fetch||fetch;const r=await f(url,{method:'GET'});if(!r.ok)throw new Error('le serveur répond '+r.status);return r.text()}
+const TPLS=[['nuit','Nuit','#0b0b12','#22d3ee','#14141f','Sombre et cyan, reposant le soir'],['campus','Campus','#0b1f4b','#e0115f','#eef1f7','Bleu nuit et magenta'],['carnet','Carnet','#ffffff','#e4002b','#f1f1f1','Noir et blanc, rouge vif, épuré'],['croissance','Croissance','#0f3d2e','#d99a00','#f3f6ef','Vert sapin et or'],['pastel','Pastel','#6c4ad8','#ff6fa5','#fbf4ff','Violet et rose, formes arrondies']];
+function applyTpl(){const t=S.settings.template||'nuit';document.documentElement.dataset.tpl=t;try{localStorage.setItem('pae.tpl',t)}catch(e){}}
+try{document.documentElement.dataset.tpl=localStorage.getItem('pae.tpl')||'nuit'}catch(e){}
+const S={courses:{},settings:{annee:'',programme:'',objectif:60},horaire:{url:'',events:[],synced:0},wk:0,desktop:null,mode:'loading',db:null,uid:null,assets:null,sample:null,open:null,preview:[]};
+let colRef=null;
+
+/* ---------- utils ---------- */
+const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const pd=s=>{if(!s)return null;const [y,m,d]=s.split('-').map(Number);return y?new Date(y,m-1,d):null};
+const days=s=>{const d=pd(s);return d?Math.round((d-today())/864e5):null};
+const fmtD=s=>{const d=pd(s);return d?d.toLocaleDateString('fr-BE',{day:'numeric',month:'short'}):''};
+const uid=()=>'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:null};
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),3200)}
+function confirmBox(msg){return new Promise(r=>{$('mTxt').textContent=msg;$('modal').classList.add('on');const done=v=>{$('modal').classList.remove('on');$('mYes').onclick=$('mNo').onclick=null;r(v)};$('mYes').onclick=()=>done(true);$('mNo').onclick=()=>done(false);$('mYes').focus()})}
+const list=()=>Object.values(S.courses).sort((a,b)=>(a.quadri||'').localeCompare(b.quadri||'')||(a.code||'').localeCompare(b.code||''));
+const nf=c=>num(c.noteQ3)??num(c.note);
+function augustYear(){const m=String(S.settings.annee||'').match(/(\d{4})\D+(\d{4})/);if(m)return +m[2];const t=today();return t.getMonth()>=8?t.getFullYear()+1:t.getFullYear()}
+function syncRattrapage(c){
+  const n=num(c.note),id='rattr-'+c.id;
+  if(n!=null&&n<10){c.rattrapage=true;if(!c.echeances.some(e=>e.id===id))c.echeances.push({id,titre:'Examen de rattrapage (Q3, date à confirmer)',date:augustYear()+'-08-17',type:'examen'});
+    const q3=num(c.noteQ3);c.statut=q3==null?'echec':q3>=10?'reussi':'echec'}
+  else{c.rattrapage=false;c.noteQ3=null;c.echeances=c.echeances.filter(e=>e.id!==id);if(n!=null&&(c.statut==='echec'||c.statut==='a_suivre'||c.statut==='en_cours'))c.statut='reussi'}
+}
+function blank(o={}){return Object.assign({id:uid(),code:'',nom:'Nouveau cours',ects:5,quadri:'Q1',titulaire:'',statut:'a_suivre',note:null,cible:null,couleur:COLORS[Object.keys(S.courses).length%COLORS.length],syllabus:null,chapitres:[],echeances:[],notes:'',analyse:'',minutes:0,created:Date.now()},o)}
+
+/* ---------- storage ---------- */
+const timers={},chains={},pending={};
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({courses:S.courses,settings:S.settings,horaire:S.horaire}))}catch(e){}}
+function persist(id){ // id = course id or 'settings'
+  if(S.mode==='local'){saveLocal();return}
+  if(S.mode!=='db')return;
+  clearTimeout(timers[id]);pending[id]=(pending[id]||0)+1;const mine=pending[id];
+  timers[id]=setTimeout(()=>{
+    const body=id==='settings'?{kind:'settings',...S.settings}:id==='horaire'?{kind:'horaire',...S.horaire}:{kind:'course',...S.courses[id]};
+    chains[id]=(chains[id]||Promise.resolve()).then(()=>colRef.doc(id).set(JSON.parse(JSON.stringify(body)))).then(()=>{if(pending[id]===mine)delete pending[id]}).catch(e=>{setSync('Échec de l’enregistrement',true);if(e?.code==='quota_exceeded')toast('Espace de stockage plein.')});
+  },600);
+}
+function remove(id){
+  if(S.mode==='local'){saveLocal();return}
+  if(S.mode==='db'){clearTimeout(timers[id]);delete pending[id];chains[id]=(chains[id]||Promise.resolve()).then(()=>colRef.doc(id).delete()).catch(()=>{})}
+}
+function setSync(t,bad){const e=$('sync');e.textContent=t;e.style.color=bad?'#ffb0b0':''}
+
+/* local syllabus store (used only without cloud assets) */
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('pae-files',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function idbPut(k,v){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
+async function idbGet(k){const d=await idb();return new Promise((res,rej)=>{const r=d.transaction('f').objectStore('f').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function idbDel(k){try{const d=await idb();d.transaction('f','readwrite').objectStore('f').delete(k)}catch(e){}}
+
+/* ---------- boot ---------- */
+function startLocal(note){
+  S.mode='local';
+  try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){S.courses=d.courses||{};Object.assign(S.settings,d.settings||{});if(d.horaire)S.horaire=d.horaire}}catch(e){}
+  setSync(note||(NATIVE?'App installée · données sur cet appareil':'Données sur cet appareil'));
+  route();
+  if(NATIVE)autoSync();
+}
+async function boot(){
+  if(!window.claude?.use){startLocal();return}
+  const slow=setTimeout(()=>{$('loadMsg').textContent='La synchronisation prend du temps.';$('offlineBtn').hidden=false},10000);
+  $('offlineBtn').onclick=()=>{clearTimeout(slow);startLocal('Données sur cet appareil')};
+  claude.use('assets').then(a=>{S.assets=a}).catch(()=>{});
+  claude.use('sample').then(s=>{S.sample=s;document.querySelectorAll('[data-ai]').forEach(b=>b.hidden=!s)}).catch(()=>{});
+  claude.use('desktop').then(async d=>{S.desktop=d;if(d?.fs){try{d.app.dock.setIcon(kpIcon()).catch(()=>{})}catch(e){}autoSync()}try{const st=await d?.install?.state();const b=$('installBtn');if(st==='available'){b.hidden=false;b.onclick=()=>d.install.request()}else if(st==='installed'&&d.install.open){b.hidden=false;b.textContent='Ouvrir l’app';b.onclick=()=>d.install.open()}}catch(e){}}).catch(()=>{});
+  let db=null,user=null;
+  try{[db,user]=await Promise.all([claude.use('db'),claude.use('user')])}catch(e){}
+  const id=db&&user?await user.id():null;
+  if(S.mode==='local'){clearTimeout(slow);return}
+  if(!db||!id){clearTimeout(slow);startLocal();return}
+  S.db=db;S.uid=id;colRef=db.collection('data/users/'+id);
+  colRef.onSnapshot(snap=>{
+    clearTimeout(slow);
+    if(S.mode==='local')return;
+    const first=S.mode!=='db';
+    S.mode='db';
+    const next={};
+    for(const d of snap.docs){const v=d.data();if(v.kind==='settings'){if(!pending.settings)Object.assign(S.settings,v)}else if(v.kind==='horaire'){if(!pending.horaire)S.horaire={url:v.url||'',events:Array.isArray(v.events)?v.events:[],synced:v.synced||0}}else if(v.kind==='course'){next[d.id]=pending[d.id]&&S.courses[d.id]?S.courses[d.id]:{...v}}}
+    for(const k in S.courses)if(pending[k]&&!next[k])next[k]=S.courses[k];
+    S.courses=next;
+    setSync(snap.metadata.fromCache?'Hors ligne, données en cache':'Synchronisé sur tous tes appareils');
+    if(first)route();else refresh();
+  },e=>{clearTimeout(slow);if(S.mode==='db')setSync('Synchronisation interrompue',true);else startLocal()});
+}
+
+/* ---------- routing ---------- */
+const VIEWS=['accueil','tableau','cours','horaire','echeances','etude','analyse','modele','importer'];
+function route(){
+  if(S.mode==='loading')return;
+  let v=location.hash.slice(1);if(!VIEWS.includes(v))v='accueil';
+  $('v-loading').hidden=true;
+  VIEWS.forEach(x=>$('v-'+x).hidden=x!==v);
+  document.querySelectorAll('#nav a').forEach(a=>{if(a.getAttribute('href')==='#'+v){a.setAttribute('aria-current','page');$('pageTitle').textContent=a.textContent.trim()}else a.removeAttribute('aria-current')});
+  closeMenu();
+  S.view=v;refresh();
+}
+addEventListener('hashchange',route);
+function openMenu(){$('nav').classList.add('on');$('mShade').classList.add('on');$('nav').setAttribute('aria-hidden','false');$('burger').setAttribute('aria-expanded','true');setTimeout(()=>$('nav').querySelector('[aria-current]')?.focus()||$('mClose').focus(),50)}
+function closeMenu(){if(!$('nav').classList.contains('on'))return;$('nav').classList.remove('on');$('mShade').classList.remove('on');$('nav').setAttribute('aria-hidden','true');$('burger').setAttribute('aria-expanded','false')}
+$('burger').onclick=openMenu;$('mClose').onclick=closeMenu;$('mShade').onclick=closeMenu;
+$('nav').addEventListener('click',e=>{if(e.target.closest('a'))closeMenu()});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
+function refresh(){
+  for(const c of Object.values(S.courses))if(num(c.note)!=null&&num(c.note)<10&&!c.rattrapage&&S.mode!=='loading'){c.echeances=c.echeances||[];syncRattrapage(c);persist(c.id)}
+  applyTpl();
+  $('sub').textContent=[S.settings.programme,S.settings.annee].filter(Boolean).join(' · ')||'Programme annuel de l’étudiant';
+  if(S.view==='accueil')renderHome();
+  if(S.view==='analyse')renderAnalyse();
+  if(S.view==='modele')renderTpls();
+  if(S.view==='tableau')renderDash();
+  if(S.view==='cours')renderCours();
+  if(S.view==='echeances')renderEch();
+  if(S.view==='horaire')renderHoraire();
+  if(S.view==='etude')renderEtude();
+  if(S.view==='importer')renderSettings();
+  if(S.open&&!$('drawer').contains(document.activeElement))renderDrawer();
+}
+
+/* ---------- stats ---------- */
+function stats(){
+  const cs=list();
+  const ins=cs.reduce((s,c)=>s+(num(c.ects)||0),0);
+  const val=cs.filter(c=>c.statut==='reussi'||c.statut==='dispense').reduce((s,c)=>s+(num(c.ects)||0),0);
+  const noted=cs.filter(c=>nf(c)!=null&&c.statut!=='dispense');
+  const w=noted.reduce((s,c)=>s+(num(c.ects)||0),0);
+  const moy=w?noted.reduce((s,c)=>s+nf(c)*(num(c.ects)||0),0)/w:null;
+  const proj=cs.filter(c=>c.statut!=='dispense'&&(nf(c)!=null||num(c.cible)!=null));
+  const pw=proj.reduce((s,c)=>s+(num(c.ects)||0),0);
+  const pm=pw?proj.reduce((s,c)=>s+(nf(c)??num(c.cible))*(num(c.ects)||0),0)/pw:null;
+  const syl=cs.filter(c=>c.syllabus).length;
+  const ch=cs.reduce((s,c)=>s+c.chapitres.length,0),chd=cs.reduce((s,c)=>s+c.chapitres.filter(x=>x.done).length,0);
+  return {cs,ins,val,moy,pm,syl,ch,chd};
+}
+function allEch(){const out=[];for(const c of list())for(const e of c.echeances||[])out.push({...e,c});return out.sort((a,b)=>(a.date||'9').localeCompare(b.date||'9'))}
+function echRow(e){const n=days(e.date);const d=pd(e.date);
+  return `<li><div class="date ${n!=null&&n>=0&&n<=7?'soon':''}">${d?d.getDate():'?'}<small>${d?d.toLocaleDateString('fr-BE',{month:'short'}):''}</small></div><div style="flex:1"><strong>${esc(e.titre)}</strong><div class="muted" style="font-size:14px">${esc(e.c.code||e.c.nom)} · ${esc(TYPES[e.type]||'')}${n!=null?' · '+(n===0?'aujourd’hui':n>0?'dans '+n+' j':'il y a '+(-n)+' j'):''}</div></div><button class="btn ghost small" data-open="${esc(e.c.id)}">Ouvrir</button></li>`}
+
+/* ---------- dashboard ---------- */
+function renderDash(){
+  const st=stats(),el=$('v-tableau');
+  if(!st.cs.length){el.innerHTML=`<div class="panel empty"><h2>Commence par importer ton PAE</h2><p class="muted">Tes cours, crédits et quadrimestres seront repérés automatiquement.</p><a class="btn" href="#importer" style="display:inline-block;text-decoration:none">Importer mon PAE</a></div>`;return}
+  const obj=num(S.settings.objectif)||st.ins||60;
+  const qs=['Q1','Q2','Annuel','Q3'].map(q=>{const c=st.cs.filter(x=>q==='Q3'?x.rattrapage:!x.rattrapage&&(x.quadri||'Q1')===q);const t=c.reduce((s,x)=>s+(num(x.ects)||0),0);const v=c.filter(x=>x.statut==='reussi'||x.statut==='dispense').reduce((s,x)=>s+(num(x.ects)||0),0);const e=c.filter(x=>x.statut==='en_cours').reduce((s,x)=>s+(num(x.ects)||0),0);return {q,t,v,e,n:c.length}}).filter(x=>x.n);
+  const up=allEch().filter(e=>{const n=days(e.date);return n!=null&&n>=0}).slice(0,6);
+  const noSyl=st.cs.filter(c=>!c.syllabus);
+  el.innerHTML=`
+  <div class="kpis">
+    <div class="panel kpi hl"><b>${st.val}<small style="font-size:.4em;color:var(--mute)"> / ${obj}</small></b><span>crédits ECTS validés</span></div>
+    <div class="panel kpi"><b>${st.ins}</b><span>crédits inscrits au PAE · ${st.cs.length} cours</span></div>
+    <div class="panel kpi"><b>${st.moy!=null?st.moy.toFixed(1).replace('.',','):'–'}</b><span>moyenne pondérée /20${st.pm!=null&&st.pm!==st.moy?' · projetée '+st.pm.toFixed(1).replace('.',','):''}</span></div>
+    <div class="panel kpi"><b>${st.syl}/${st.cs.length}</b><span>syllabus déposés</span></div>
+  </div>
+  <div class="two" style="margin-top:16px">
+    <div class="panel">
+      <div class="sec-h"><h2>Avancement par quadrimestre</h2></div>
+      ${qs.map(x=>`<div class="qrow"><div class="lab"><strong>${x.q==='Q3'?'Q3 · Rattrapage (août)':x.q}</strong><span class="muted">${x.v} validés · ${x.e} en cours · ${x.t} ECTS</span></div><div class="bar"><i style="width:${x.t?x.v/x.t*100:0}%;background:var(--okb,var(--ok))"></i><i style="width:${x.t?x.e/x.t*100:0}%;background:var(--curb,#2f6fe4)"></i></div></div>`).join('')}
+      <div class="qrow"><div class="lab"><strong>Matière revue</strong><span class="muted">${st.chd} chapitres sur ${st.ch}</span></div><div class="bar"><i style="width:${st.ch?st.chd/st.ch*100:0}%;background:var(--acc)"></i></div></div>
+      ${noSyl.length?`<h3 style="font-size:16px;margin-top:18px">Syllabus manquants</h3><p style="display:flex;flex-wrap:wrap;gap:6px">${noSyl.map(c=>`<button class="btn ghost small" data-open="${esc(c.id)}">${esc(c.code||c.nom)}</button>`).join('')}</p>`:''}
+    </div>
+    <div class="panel">
+      <div class="sec-h"><h2>Prochaines échéances</h2><a href="#echeances" class="muted">Tout voir</a></div>
+      ${up.length?`<ul class="list">${up.map(echRow).join('')}</ul>`:'<p class="muted">Aucune échéance à venir. Ajoute tes examens et travaux depuis la fiche de chaque cours.</p>'}
+    </div>
+  </div>`;
+}
+
+/* ---------- horaire (iCal) ---------- */
+function kpIcon(){const cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d');x.fillStyle='#0b0b12';x.beginPath();x.roundRect(0,0,256,256,56);x.fill();x.fillStyle='#22d3ee';x.font='800 120px "Space Grotesk",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('KP',128,136);return cv.toDataURL('image/png')}
+function parseICS(txt){
+  const lines=txt.replace(/\r\n[ \t]/g,'').replace(/\n[ \t]/g,'').split(/\r?\n/);
+  const out=[];let e=null;
+  const un=v=>v.replace(/\\n/gi,'\n').replace(/\\([,;\\])/g,'$1').trim();
+  const dt=(k,v)=>{const m=v.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?/);if(!m)return null;
+    if(!m[4])return {d:`${m[1]}-${m[2]}-${m[3]}`,t:'',all:true};
+    let d=m[7]?new Date(Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5])):new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]);
+    const p=n=>String(n).padStart(2,'0');return {d:`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`,t:`${p(d.getHours())}:${p(d.getMinutes())}`}};
+  for(const l of lines){
+    if(l==='BEGIN:VEVENT'){e={};continue}
+    if(l==='END:VEVENT'){if(e&&e.s)out.push(e);e=null;continue}
+    if(!e)continue;const i=l.indexOf(':');if(i<0)continue;const k=l.slice(0,i).split(';')[0].toUpperCase(),v=l.slice(i+1);
+    if(k==='SUMMARY')e.ti=un(v).slice(0,160);else if(k==='LOCATION')e.lo=un(v).slice(0,100);else if(k==='DESCRIPTION')e.de=un(v).slice(0,200);
+    else if(k==='DTSTART')e.s=dt(k,v);else if(k==='DTEND')e.e=dt(k,v);
+  }
+  const t=today(),from=new Date(t);from.setDate(from.getDate()-14);const to=new Date(t);to.setDate(to.getDate()+300);
+  return out.filter(x=>{const d=pd(x.s.d);return d>=from&&d<=to}).map(x=>({d:x.s.d,h:x.s.t||'',f:x.e?.t||'',ti:x.ti||'Cours',lo:x.lo||'',de:x.de||''})).sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h)).slice(0,1200);
+}
+function matchCourse(ev){const hay=(ev.ti+' '+ev.de).toLowerCase();return list().find(c=>c.code&&hay.includes(c.code.toLowerCase()))||list().find(c=>c.nom&&c.nom.length>5&&hay.includes(c.nom.toLowerCase()))}
+function setHoraire(events,url){S.horaire={url:url??S.horaire.url,events,synced:Date.now()};persist('horaire');refresh()}
+const cleanUrl=u=>u.trim().replace(/^webcal:\/\//i,'https://');
+async function syncHoraire(manual){
+  const url=cleanUrl($('hUrl')?.value||S.horaire.url||'');
+  if(!/^https?:\/\/[^\s"'`$;&|<>\\^]+$/i.test(url)){if(manual)$('hStatus').textContent='Ce lien n’est pas valide. Il doit commencer par https:// (ou webcal://).';return}
+  if(url!==S.horaire.url){S.horaire.url=url;persist('horaire')}
+  const st=$('hStatus');
+  if(NATIVE||!window.claude?.use){if(st)st.textContent='Synchronisation de ton horaire…';
+    try{const txt=await nativeGet(url);if(!/BEGIN:VCALENDAR/.test(txt))throw new Error('le lien ne renvoie pas un calendrier iCal');const ev=parseICS(txt);setHoraire(ev,url);if($('hStatus'))$('hStatus').textContent=ev.length+' séances importées.'}
+    catch(e){if($('hStatus'))$('hStatus').textContent=NATIVE?'Synchronisation impossible : '+String(e?.message||e):'Ton navigateur bloque la lecture directe de ce lien. Ouvre-le avec « Ouvrir le lien », télécharge le fichier .ics et dépose-le juste en dessous. L’app installée (Windows, Linux, Android) le fait toute seule.'}
+    return}
+  if(!S.desktop?.childProcess){if(manual&&st)st.textContent='Lien enregistré. La synchronisation automatique fonctionne dans l’app installée sur ton ordinateur (bouton « Installer l’app »). Ici, ouvre le lien et dépose le fichier .ics juste en dessous.';renderHoraire();return}
+  if(st)st.textContent='Synchronisation de ton horaire…';
+  try{
+    const win=(await S.desktop.os.platform())==='win32';
+    const r=await S.desktop.childProcess.exec((win?'curl.exe':'curl')+' -sSL --max-time 30 "'+url+'"',{timeout:40000});
+    if(r.code!==0||!/BEGIN:VCALENDAR/.test(r.stdout))throw new Error(r.code!==0?(r.stderr||'téléchargement impossible').slice(0,160):'le lien ne renvoie pas un calendrier iCal');
+    const ev=parseICS(r.stdout);setHoraire(ev,url);if($('hStatus'))$('hStatus').textContent=ev.length+' séances importées.';
+  }catch(e){if($('hStatus'))$('hStatus').textContent='Synchronisation impossible : '+String(e?.message||e).replace(/^E[A-Z]+:\s*/,'');}
+}
+function autoSync(){setTimeout(()=>{if(S.horaire.url&&Date.now()-(S.horaire.synced||0)>6*36e5)syncHoraire(false)},4000)}
+function renderHoraire(){
+  const h=S.horaire;if(document.activeElement!==$('hUrl'))$('hUrl').value=h.url||'';
+  const o=$('hOpen');if(/^https:\/\//i.test(cleanUrl(h.url||''))){o.hidden=false;o.href=cleanUrl(h.url)}else o.hidden=true;
+  $('hSynced').textContent=h.synced?'Mis à jour le '+new Date(h.synced).toLocaleString('fr-BE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+  const t=today(),mon=new Date(t);mon.setDate(t.getDate()-((t.getDay()+6)%7)+S.wk*7);const sun=new Date(mon);sun.setDate(mon.getDate()+6);
+  $('hWeek').textContent=S.wk===0?'Cette semaine':'Semaine du '+mon.toLocaleDateString('fr-BE',{day:'numeric',month:'long'});
+  if(!h.events.length){$('hList').innerHTML='<p class="muted">Aucune séance importée. Colle le lien de ton horaire ci-dessus.</p>';return}
+  const days7=[...Array(7)].map((_,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return d});
+  const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const html=days7.map(d=>{const evs=h.events.filter(e=>e.d===iso(d));if(!evs.length)return '';return `<div class="day ${iso(d)===iso(t)?'today':''}">${d.toLocaleDateString('fr-BE',{weekday:'long',day:'numeric',month:'long'})}</div>`+evs.map(evRow).join('')}).join('');
+  $('hList').innerHTML=html||'<p class="muted">Pas de cours cette semaine.</p>';
+}
+function evRow(e){const c=matchCourse(e);return `<div class="ev" style="--c:${esc(c?.couleur||'var(--line)')}"><b>${esc(e.h||'Journée')}${e.f?'<small>'+esc(e.f)+'</small>':''}</b><div><strong>${esc(e.ti)}</strong>${e.lo?'<small>'+esc(e.lo)+'</small>':''}${c?`<small>${esc(c.code||c.nom)}</small>`:''}</div></div>`}
+$('hSync').onclick=()=>syncHoraire(true);
+$('hUrl').addEventListener('change',()=>{const u=cleanUrl($('hUrl').value);if(/^https?:\/\//i.test(u)&&u!==S.horaire.url){S.horaire.url=u;persist('horaire');renderHoraire()}});
+$('hFile').onchange=async()=>{const f=$('hFile').files[0];if(!f)return;try{const ev=parseICS(await f.text());if(!ev.length)throw 0;setHoraire(ev);$('hStatus').textContent=ev.length+' séances importées depuis le fichier.'}catch(e){$('hStatus').textContent='Ce fichier ne contient pas de séances lisibles.'}$('hFile').value=''};
+$('hPrev').onclick=()=>{S.wk--;renderHoraire()};$('hNext').onclick=()=>{S.wk++;renderHoraire()};$('hNow').onclick=()=>{S.wk=0;renderHoraire()};
+
+/* ---------- home extras ---------- */
+const TIPS=['Révise un chapitre le jour même où il est vu au cours : tu retiens deux fois plus longtemps.','Commence par la matière la plus difficile quand tu es le plus frais, en début de journée.','Teste-toi sans regarder tes notes : se rappeler est plus efficace que relire.','Découpe ton étude en sessions de 25 à 50 minutes avec de vraies pauses.','Lis le syllabus en début de quadrimestre : les modalités d’évaluation guident ton étude.','Prépare tes questions pour le titulaire avant chaque séance de questions-réponses.','Planifie tes révisions à rebours depuis la date de l’examen.','Alterne les matières dans une même journée pour mieux mémoriser.','Explique un chapitre à voix haute comme si tu le donnais au cours.','Dors suffisamment avant un examen : la mémoire se consolide pendant le sommeil.','Garde une liste des points que tu ne comprends pas et règle-les chaque semaine.','Refais les examens des années précédentes en conditions réelles.'];
+function homeExtra(st){
+  const t=today(),iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const doy=Math.floor((t-new Date(t.getFullYear(),0,0))/864e5),tip=TIPS[doy%TIPS.length];
+  const hasEch=st.cs.some(c=>(c.echeances||[]).length),steps=[
+    [st.cs.length>0,'Importer mon PAE','#importer'],
+    [st.cs.length>0&&st.syl===st.cs.length,`Déposer mes syllabus (${st.syl}/${st.cs.length})`,'#cours'],
+    [S.horaire.events.length>0,'Connecter mon horaire par lien','#horaire'],
+    [hasEch,'Ajouter mes examens et travaux','#cours'],
+    [st.cs.some(c=>c.minutes>0),'Faire une première session d’étude','#etude'],
+    [st.cs.some(c=>num(c.cible)!=null),'Fixer une note visée par cours','#cours']];
+  const done=steps.filter(x=>x[0]).length;
+  const mon=new Date(t);mon.setDate(t.getDate()-((t.getDay()+6)%7));
+  const wk=[...Array(7)].map((_,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);const k=iso(d);return {d,k,cl:S.horaire.events.filter(e=>e.d===k).length,ec:allEch().filter(e=>e.date===k).length}});
+  const mins=st.cs.reduce((a,c)=>a+(c.minutes||0),0);
+  return `<div class="three">
+   <div class="panel"><div class="sec-h"><h2>Bien démarrer</h2><span class="muted">${done}/${steps.length}</span></div>
+    <div class="bar" style="height:8px;margin-bottom:8px"><i style="width:${done/steps.length*100}%;background:var(--acc2)"></i></div>
+    ${steps.map(([ok,l,h],i)=>`<a class="step ${ok?'ok':''}" href="${h}"><i>${ok?'✓':i+1}</i><span>${l}</span></a>`).join('')}
+   </div>
+   <div class="panel"><div class="sec-h"><h2>Ma semaine</h2><a href="#horaire" class="muted">Horaire</a></div>
+    <div class="strip">${wk.map(w=>`<a href="#horaire" class="${w.k===iso(t)?'now':''}" title="${w.cl} cours, ${w.ec} échéance(s)"><span class="muted">${w.d.toLocaleDateString('fr-BE',{weekday:'short'}).replace('.','')}</span><b>${w.d.getDate()}</b><span class="dots">${'<u></u>'.repeat(Math.min(w.cl,4))}${'<s></s>'.repeat(Math.min(w.ec,3))}</span></a>`).join('')}</div>
+    <div class="legend"><span><i style="background:var(--acc2);border-radius:50%"></i>Cours</span><span><i style="background:var(--warn)"></i>Échéance</span></div>
+    <div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px">
+      <div class="kpi"><b style="font-size:32px">${st.cs.length}</b><span>cours au PAE</span></div>
+      <div class="kpi"><b style="font-size:32px">${(Math.round(mins/6)/10).toString().replace('.',',')} h</b><span>d’étude au total</span></div>
+    </div>
+   </div>
+   <div class="panel"><div class="sec-h"><h2>Conseil du jour</h2></div>
+    <p class="tip">${esc(tip)}</p>
+    <a class="btn" href="#etude" style="display:inline-block;text-decoration:none">Lancer une session d’étude</a>
+   </div>
+  </div>`;
+}
+
+/* ---------- home ---------- */
+function renderHome(){
+  const st=stats(),el=$('v-accueil'),now=new Date(),hr=now.getHours();
+  const hi=hr<6?'Bonne nuit':hr<12?'Bonjour':hr<18?'Bon après-midi':'Bonsoir';
+  const dstr=now.toLocaleDateString('fr-BE',{weekday:'long',day:'numeric',month:'long'});
+  const obj=num(S.settings.objectif)||st.ins||60,pct=obj?Math.min(1,st.val/obj):0,R=88,C=2*Math.PI*R;
+  const up=allEch().filter(e=>{const n=days(e.date);return n!=null&&n>=0});
+  const nx=up[0],week=up.filter(e=>days(e.date)<=7);
+  const todo=[...week.map(e=>`<li><div class="date soon">${pd(e.date).getDate()}<small>${pd(e.date).toLocaleDateString('fr-BE',{month:'short'})}</small></div><div style="flex:1"><strong>${esc(e.titre)}</strong><div class="muted" style="font-size:14px">${esc(e.c.code||e.c.nom)}</div></div><button class="btn ghost small" data-open="${esc(e.c.id)}">Ouvrir</button></li>`),
+    ...st.cs.filter(c=>!c.syllabus).slice(0,3).map(c=>`<li><div class="date">PDF</div><div style="flex:1"><strong>Déposer le syllabus</strong><div class="muted" style="font-size:14px">${esc(c.code?c.code+' · '+c.nom:c.nom)}</div></div><button class="btn ghost small" data-open="${esc(c.id)}">Ouvrir</button></li>`)];
+  el.innerHTML=`<div class="hero">
+   <div class="panel hello">
+     <p class="muted" style="margin:0 0 6px;text-transform:capitalize">${esc(dstr)}</p>
+     <h2>${hi} !</h2>
+     <p style="font-size:18px;margin:10px 0 0">${st.cs.length?(nx?`Ta prochaine échéance : <strong>${esc(nx.titre)}</strong> en ${esc(nx.c.code||nx.c.nom)}, ${days(nx.date)===0?'aujourd’hui':'dans '+days(nx.date)+' jours'}.`:'Aucune échéance à venir pour l’instant.'):'Bienvenue dans ton carnet de parcours. Commence par importer ton PAE.'}</p>
+     <div class="acts">
+       <a class="act" href="#importer">Importer mon PAE<span>PDF ou texte</span></a>
+       <a class="act" href="#cours">Mes cours<span>${st.cs.length} cours · ${st.ins} ECTS</span></a>
+       <a class="act" href="#etude">Lancer une session<span>Minuteur et plan de révision</span></a>
+       <a class="act" href="#analyse">Voir l’analyse<span>Notes, effort, risques</span></a>
+     </div>
+   </div>
+   <div class="panel ring">
+     <svg viewBox="0 0 220 220" role="img" aria-label="${st.val} crédits validés sur ${obj}"><circle cx="110" cy="110" r="${R}" fill="none" stroke="var(--soft)" stroke-width="18"/><circle cx="110" cy="110" r="${R}" fill="none" stroke="var(--acc2)" stroke-width="18" stroke-linecap="round" stroke-dasharray="${C*pct} ${C}" opacity="${pct>0?1:0}" transform="rotate(-90 110 110)"/><text x="110" y="112" text-anchor="middle" font-size="52" font-weight="800" fill="var(--ink)">${st.val}</text><text x="110" y="142" text-anchor="middle" font-size="15" fill="var(--mute)">sur ${obj} ECTS validés</text></svg>
+     <p class="muted" style="margin:6px 0 0">${st.moy!=null?'Moyenne pondérée '+st.moy.toFixed(1).replace('.',',')+'/20':'Pas encore de note encodée'}</p>
+   </div>
+  </div>
+  <div class="two" style="margin-top:16px">
+   <div class="panel"><div class="sec-h"><h2>À faire cette semaine</h2></div>${todo.length?`<ul class="list">${todo.join('')}</ul>`:'<p class="muted">Rien d’urgent. Profite pour avancer dans tes chapitres.</p>'}</div>
+   <div class="panel big-next"><div class="sec-h"><h2>Compte à rebours</h2></div>${nx?`<b>J-${days(nx.date)}</b><p style="margin:8px 0 0"><strong>${esc(nx.titre)}</strong><br><span class="muted">${esc(nx.c.nom)} · ${fmtD(nx.date)}</span></p>`:'<p class="muted">Ajoute tes examens dans la fiche de chaque cours pour voir le compte à rebours.</p>'}</div>
+  </div>
+  ${homeExtra(st)}`;
+}
+
+/* ---------- analyse ---------- */
+function renderAnalyse(){
+  const st=stats(),el=$('v-analyse'),cs=st.cs;
+  if(!cs.length){el.innerHTML=`<div class="panel empty"><h2>Pas encore de données à analyser</h2><p class="muted">Importe ton PAE pour voir tes analyses.</p><a class="btn" href="#importer" style="display:inline-block;text-decoration:none">Importer mon PAE</a></div>`;return}
+  const by=k=>cs.filter(c=>c.statut===k).reduce((s,c)=>s+(num(c.ects)||0),0);
+  const SC={reussi:'var(--ok)',dispense:'#a78bfa',en_cours:'#3b82f6',a_suivre:'var(--mute)',echec:'var(--bad)'};
+  const seg=Object.keys(SC).map(k=>({k,v:by(k)})).filter(x=>x.v);
+  const noted=cs.filter(c=>num(c.note)!=null||num(c.cible)!=null);
+  const passed=cs.filter(c=>nf(c)!=null);const rate=passed.length?passed.filter(c=>nf(c)>=10).length/passed.length:null;
+  const hrs=cs.reduce((s,c)=>s+(c.minutes||0),0)/60;
+  const eff=cs.map(c=>({c,h:(c.minutes||0)/60,r:(num(c.ects)||0)?((c.minutes||0)/60)/num(c.ects):0}));const maxR=Math.max(...eff.map(x=>x.r),0.0001);
+  const t=today();const wk=[...Array(8)].map((_,i)=>{const a=new Date(t);a.setDate(a.getDate()+i*7);const b=new Date(a);b.setDate(b.getDate()+7);const n=allEch().filter(e=>{const d=pd(e.date);return d&&d>=a&&d<b}).length;return {a,n}});const maxW=Math.max(1,...wk.map(w=>w.n));
+  const risks=[];for(const c of cs){const why=[];if(nf(c)!=null&&nf(c)<10)why.push(c.rattrapage?'en session de rattrapage (août)':'note sous 10/20');if(num(c.note)==null&&num(c.cible)!=null&&num(c.cible)<10)why.push('note visée sous 10/20');const nx=(c.echeances||[]).map(e=>days(e.date)).filter(n=>n!=null&&n>=0).sort((a,b)=>a-b)[0];const ch=c.chapitres.length,dn=c.chapitres.filter(x=>x.done).length;if(nx!=null&&nx<=21&&ch&&dn/ch<.5)why.push(`échéance dans ${nx} j et ${Math.round(dn/ch*100)} % de la matière revue`);if(nx!=null&&nx<=21&&!c.syllabus)why.push('échéance proche sans syllabus');if(c.statut==='echec')why.push('statut échec');if(why.length)risks.push({c,why})}
+  el.innerHTML=`
+  <div class="kpis">
+    <div class="panel kpi hl"><b>${rate!=null?Math.round(rate*100)+' %':'–'}</b><span>taux de réussite (${passed.length} cours notés)</span></div>
+    <div class="panel kpi"><b>${st.ins?Math.round(st.val/st.ins*100):0} %</b><span>des crédits du PAE validés</span></div>
+    <div class="panel kpi"><b>${(Math.round(hrs*10)/10).toString().replace('.',',')} h</b><span>d’étude enregistrées</span></div>
+    <div class="panel kpi"><b>${risks.length}</b><span>cours à surveiller</span></div>
+  </div>
+  <div class="two" style="margin-top:16px">
+   <div class="panel">
+    <div class="sec-h"><h2>Crédits par statut</h2><span class="muted">${st.ins} ECTS</span></div>
+    <div class="bar" style="height:28px;gap:2px;border-radius:6px">${seg.map(x=>`<i title="${STATUTS[x.k]} : ${x.v} ECTS" style="width:${x.v/st.ins*100}%;background:${SC[x.k]}"></i>`).join('')}</div>
+    <div class="legend">${seg.map(x=>`<span><i style="background:${SC[x.k]}"></i>${STATUTS[x.k]} ${x.v}</span>`).join('')}</div>
+    <h3 style="font-size:18px;margin-top:22px">Notes obtenues et visées</h3>
+    ${noted.length?noted.map(c=>{const n=num(c.note),g=num(c.cible);return `<div class="hb" title="${esc(c.nom)} : ${n!=null?n+'/20':'pas de note'}${g!=null?' · visée '+g+'/20':''}"><span>${esc(c.code||c.nom)}</span><span class="tr"><u style="left:50%"></u>${n!=null?`<i style="width:${n/20*100}%;background:${n>=10?'var(--ok)':'var(--bad)'}"></i>`:''}${g!=null?`<s style="left:${g/20*100}%"></s>`:''}</span><span>${n!=null?esc(n):'–'}</span></div>`}).join('')+`<div class="legend"><span><i style="background:var(--ok)"></i>Réussi</span><span><i style="background:var(--bad)"></i>Sous 10</span><span><i style="background:var(--panel);border:2px solid var(--ink);border-radius:50%"></i>Note visée</span><span>Trait vertical : seuil de 10/20</span></div>`:'<p class="muted">Encode tes notes ou une note visée dans la fiche des cours.</p>'}
+   </div>
+   <div class="panel">
+    <div class="sec-h"><h2>Échéances des 8 prochaines semaines</h2></div>
+    <div class="weeks">${wk.map(w=>`<div title="Semaine du ${w.a.toLocaleDateString('fr-BE',{day:'numeric',month:'short'})} : ${w.n} échéance(s)"><span style="font-weight:700;color:var(--ink)">${w.n||''}</span><i style="height:${w.n/maxW*80}%"></i><span>${w.a.toLocaleDateString('fr-BE',{day:'numeric',month:'short'})}</span></div>`).join('')}</div>
+    <h3 style="font-size:18px;margin-top:22px">Cours à surveiller</h3>
+    ${risks.length?`<ul class="list risk">${risks.map(r=>`<li><span class="pill s-echec">!</span><div style="flex:1"><strong>${esc(r.c.code||r.c.nom)}</strong><div class="muted" style="font-size:14px">${esc(r.why.join(' · '))}</div></div><button class="btn ghost small" data-open="${esc(r.c.id)}">Ouvrir</button></li>`).join('')}</ul>`:'<p class="muted">Aucun signal d’alerte pour l’instant.</p>'}
+   </div>
+  </div>
+  <div class="two" style="margin-top:16px">
+   <div class="panel">
+    <div class="sec-h"><h2>Effort : heures d’étude par crédit</h2></div>
+    ${eff.some(x=>x.h)?eff.sort((a,b)=>b.r-a.r).map(x=>`<div class="hb" title="${esc(x.c.nom)} : ${x.h.toFixed(1)} h pour ${esc(x.c.ects)} ECTS"><span>${esc(x.c.code||x.c.nom)}</span><span class="tr"><i style="width:${x.r/maxR*100}%;background:${esc(x.c.couleur)}"></i></span><span>${x.r.toFixed(1).replace('.',',')}</span></div>`).join(''):'<p class="muted">Utilise le minuteur d’étude pour mesurer ton effort par cours.</p>'}
+   </div>
+   <div class="panel">
+    <div class="sec-h"><h2>Matière revue par cours</h2></div>
+    ${cs.some(c=>c.chapitres.length)?cs.filter(c=>c.chapitres.length).map(c=>{const d=c.chapitres.filter(x=>x.done).length,p=d/c.chapitres.length;return `<div class="hb" title="${esc(c.nom)} : ${d}/${c.chapitres.length} chapitres"><span>${esc(c.code||c.nom)}</span><span class="tr"><i style="width:${p*100}%;background:${esc(c.couleur)}"></i></span><span>${Math.round(p*100)} %</span></div>`}).join(''):'<p class="muted">Ajoute des chapitres aux cours, ou fais analyser leurs syllabus par Claude.</p>'}
+   </div>
+  </div>`;
+}
+
+/* ---------- courses ---------- */
+$('fs').innerHTML+=Object.entries(STATUTS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+['q','fq','fs'].forEach(i=>$(i).addEventListener('input',renderCours));
+function renderCours(){
+  const q=$('q').value.toLowerCase(),fq=$('fq').value,fs=$('fs').value;
+  const cs=list().filter(c=>(!fq||(fq==='Q3'?c.rattrapage:c.quadri===fq))&&(!fs||c.statut===fs)&&(!q||[c.code,c.nom,c.titulaire].join(' ').toLowerCase().includes(q)));
+  if(!Object.keys(S.courses).length){$('coursList').innerHTML=`<div class="panel empty"><h2>Aucun cours pour l’instant</h2><p class="muted">Importe ton PAE ou ajoute un cours à la main.</p><a class="btn" href="#importer" style="display:inline-block;text-decoration:none">Importer mon PAE</a></div>`;return}
+  const groups=['Q1','Q2','Annuel','','Q3'].map(g=>({g,c:cs.filter(c=>g==='Q3'?c.rattrapage:!c.rattrapage&&(c.quadri||'')===g)})).filter(x=>x.c.length);
+  $('coursList').innerHTML=groups.length?groups.map(({g,c})=>`<div class="qh"><strong>${g==='Q3'?'Q3 · Session de rattrapage (examens en août)':g||'Sans quadrimestre'}</strong><span>${c.reduce((s,x)=>s+(num(x.ects)||0),0)} ECTS</span></div><div class="cards">${c.map(card).join('')}</div>`).join(''):'<p class="muted">Aucun cours ne correspond.</p>';
+}
+function card(c){
+  const ch=c.chapitres.length,d=c.chapitres.filter(x=>x.done).length;
+  const nx=(c.echeances||[]).filter(e=>(days(e.date)??-1)>=0).sort((a,b)=>a.date.localeCompare(b.date))[0];
+  return `<button class="card" style="--c:${esc(c.couleur)}" data-open="${esc(c.id)}"><span class="code"><span>${esc(c.code||'—')}</span><span>${esc(c.ects)} ECTS</span></span><h3>${esc(c.nom)}</h3>
+  <span class="meta"><span class="pill s-${esc(c.statut)}">${STATUTS[c.statut]||''}</span>${c.rattrapage?'<span class="pill s-q3">Rattrapage Q3</span>':''}${num(c.note)!=null?`<strong>${esc(c.note)}/20</strong>`:''}${num(c.noteQ3)!=null?`<strong>→ ${esc(c.noteQ3)}/20</strong>`:''}<span>${c.syllabus?'Syllabus déposé':'Pas de syllabus'}</span></span>
+  ${ch?`<span class="bar" style="height:8px"><i style="width:${d/ch*100}%;background:${esc(c.couleur)}"></i></span><span class="muted" style="font-size:13px">${d}/${ch} chapitres${nx?' · '+esc(nx.titre)+' le '+fmtD(nx.date):''}</span>`:(nx?`<span class="muted" style="font-size:13px">${esc(nx.titre)} le ${fmtD(nx.date)}</span>`:'')}</button>`;
+}
+$('addCourse').onclick=()=>{const c=blank();S.courses[c.id]=c;persist(c.id);openCourse(c.id);refresh()};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openCourse(b.dataset.open)});
+
+/* ---------- deadlines view ---------- */
+function renderEch(){
+  const all=allEch(),fut=all.filter(e=>(days(e.date)??0)>=0),past=all.filter(e=>(days(e.date)??0)<0).reverse();
+  $('v-echeances').innerHTML=`<div class="two"><div class="panel"><div class="sec-h"><h2>À venir</h2></div>${fut.length?`<ul class="list">${fut.map(echRow).join('')}</ul>`:'<p class="muted">Rien à venir. Ouvre un cours pour ajouter un examen, un travail ou une interrogation.</p>'}</div><div class="panel"><div class="sec-h"><h2>Passées</h2></div>${past.length?`<ul class="list">${past.map(echRow).join('')}</ul>`:'<p class="muted">Aucune.</p>'}</div></div>`;
+}
+
+/* ---------- drawer ---------- */
+function openCourse(id){S.open=id;renderDrawer();$('drawer').classList.add('on');$('shade').classList.add('on');$('drawer').setAttribute('aria-hidden','false');setTimeout(()=>$('dClose')?.focus(),50)}
+function closeDrawer(){S.open=null;$('drawer').classList.remove('on');$('shade').classList.remove('on');$('drawer').setAttribute('aria-hidden','true');refresh()}
+$('shade').onclick=closeDrawer;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&S.open&&!$('modal').classList.contains('on'))closeDrawer()});
+function renderDrawer(){
+  const c=S.courses[S.open];const dr=$('drawer');
+  if(!c){closeDrawer();return}
+  const sy=c.syllabus;
+  dr.innerHTML=`<div class="dhead"><div><div style="font-size:13px;color:var(--hmute)">${esc(c.code||'Cours')}</div><h2>${esc(c.nom)}</h2></div><button class="btn ghost small" id="dClose" style="color:var(--hink);border-color:var(--hmute)">Fermer</button></div>
+  <div class="dbody">
+   <div class="panel">
+    <div class="f2">
+      <div><label for="fCode">Code</label><input id="fCode" data-f="code" value="${esc(c.code)}"></div>
+      <div><label for="fEcts">Crédits ECTS</label><input id="fEcts" data-f="ects" type="number" min="0" step="0.5" value="${esc(c.ects)}"></div>
+      <div><label for="fQuadri">Quadrimestre</label><select id="fQuadri" data-f="quadri">${['Q1','Q2','Annuel'].map(q=>`<option ${c.quadri===q?'selected':''}>${q}</option>`).join('')}</select></div>
+    </div>
+    <div style="margin-top:12px"><label for="fNom">Intitulé</label><input id="fNom" data-f="nom" value="${esc(c.nom)}"></div>
+    <div class="f2" style="margin-top:12px">
+      <div><label for="fTit">Titulaire</label><input id="fTit" data-f="titulaire" value="${esc(c.titulaire)}"></div>
+      <div><label for="fStat">Statut</label><select id="fStat" data-f="statut">${Object.entries(STATUTS).map(([k,v])=>`<option value="${k}" ${c.statut===k?'selected':''}>${v}</option>`).join('')}</select></div>
+    </div>
+    <div class="f2" style="margin-top:12px">
+      <div><label for="fNote">Note obtenue /20</label><input id="fNote" data-f="note" type="number" min="0" max="20" step="0.5" value="${esc(c.note??'')}"></div>
+      ${c.rattrapage?`<div><label for="fQ3">Note de rattrapage (Q3) /20</label><input id="fQ3" data-f="noteQ3" type="number" min="0" max="20" step="0.5" value="${esc(c.noteQ3??'')}"></div>`:''}
+      <div><label for="fCible">Note visée /20</label><input id="fCible" data-f="cible" type="number" min="0" max="20" step="0.5" value="${esc(c.cible??'')}"></div>
+      <div><label>Couleur</label><div style="display:flex;gap:6px;flex-wrap:wrap">${COLORS.map(k=>`<button class="x" data-col="${k}" aria-label="Couleur ${k}" style="background:${k};width:30px;height:30px;min-width:30px;min-height:30px;border-radius:50%;outline:${c.couleur===k?'3px solid var(--ink)':'none'}"></button>`).join('')}</div></div>
+    </div>
+   </div>
+
+   ${c.rattrapage?`<div class="panel" style="border-color:var(--warn)"><strong style="color:var(--warn)">Session de rattrapage (Q3)</strong><p style="margin:6px 0 0">Note sous 10/20 : ce cours passe en seconde session. L’examen est prévu en août (${augustYear()}). Mets la date exacte dans les échéances dès qu’elle est connue, puis encode ta note de rattrapage.</p></div>`:''}
+   <div class="panel">
+    <div class="sec-h"><h2 style="font-size:19px">Syllabus</h2>${sy?`<button class="btn small" id="aiSyl">${S.sample?'Analyser avec Claude':'Analyser le syllabus'}</button>`:''}</div>
+    ${sy?`<p style="margin:0 0 10px"><strong>${esc(sy.name)}</strong> <span class="muted">${sy.size?Math.round(sy.size/1024)+' Ko':''}</span></p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost small" id="sylOpen">Ouvrir le PDF</button><label class="btn ghost small" style="margin:0;color:var(--ink);font-size:14px;display:inline-flex;align-items:center">Remplacer<input type="file" id="sylFile" accept="application/pdf,.pdf" hidden></label><button class="btn ghost small" id="sylDel">Retirer</button></div>`
+     :`<div class="drop" id="sylDrop"><p style="margin:0 0 10px"><strong>Dépose le syllabus (PDF)</strong></p><input type="file" id="sylFile" accept="application/pdf,.pdf" aria-label="Syllabus"></div>`}
+    <p class="muted" id="sylStatus" style="font-size:14px;margin:8px 0 0"></p>
+    ${c.analyse?`<div class="ai" style="margin-top:10px">${esc(c.analyse)}</div>`:''}
+   </div>
+
+   <div class="panel">
+    <div class="sec-h"><h2 style="font-size:19px">Chapitres et matière</h2><span class="muted">${c.chapitres.filter(x=>x.done).length}/${c.chapitres.length}</span></div>
+    ${c.chapitres.map((x,i)=>`<div class="chk ${x.done?'done':''}"><input type="checkbox" id="ch${i}" data-ch="${i}" ${x.done?'checked':''}><span><label for="ch${i}" style="display:inline;color:inherit;font-weight:400;font-size:16px">${esc(x.t)}</label></span><button class="x" data-chdel="${i}" aria-label="Supprimer">×</button></div>`).join('')||'<p class="muted" style="margin:0">Ajoute les chapitres du cours, ou laisse Claude les lire dans le syllabus.</p>'}
+    <form class="addrow" id="chForm"><input id="chNew" placeholder="Nouveau chapitre" aria-label="Nouveau chapitre"><button class="btn small">Ajouter</button></form>
+   </div>
+
+   <div class="panel">
+    <div class="sec-h"><h2 style="font-size:19px">Échéances</h2></div>
+    <ul class="list">${(c.echeances||[]).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')).map(e=>`<li><div class="date">${pd(e.date)?pd(e.date).getDate():'?'}<small>${pd(e.date)?pd(e.date).toLocaleDateString('fr-BE',{month:'short'}):''}</small></div><div style="flex:1"><strong>${esc(e.titre)}</strong><div class="muted" style="font-size:14px">${esc(TYPES[e.type]||'')}</div></div><button class="x" data-edel="${esc(e.id)}" aria-label="Supprimer">×</button></li>`).join('')}</ul>
+    <form class="addrow" id="eForm"><input id="eT" placeholder="Examen écrit, projet…" aria-label="Titre" required><input id="eD" type="date" aria-label="Date" required style="flex:0 1 160px"><select id="eY" aria-label="Type">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><button class="btn small">Ajouter</button></form>
+   </div>
+
+   <div class="panel">
+    <label for="fNotes" style="font-size:19px;color:var(--ink);font-family:var(--fd)">Notes personnelles</label>
+    <textarea id="fNotes" data-f="notes" placeholder="Infos du titulaire, conseils, liens, questions à poser…">${esc(c.notes)}</textarea>
+    <p class="muted" style="font-size:14px">Temps d’étude enregistré : ${Math.round((c.minutes||0)/6)/10} h</p>
+   </div>
+   <button class="btn ghost" id="dDel" style="color:var(--bad);border-color:var(--bad)">Supprimer ce cours</button>
+  </div>`;
+  $('dClose').onclick=closeDrawer;
+  dr.querySelectorAll('[data-f]').forEach(i=>i.addEventListener(i.tagName==='SELECT'?'change':'input',()=>{
+    const f=i.dataset.f;let v=i.value;
+    if(['ects','note','cible','noteQ3'].includes(f))v=v===''?null:num(v);
+    c[f]=v;
+    if(['ects','note','cible','noteQ3'].includes(f)&&v==null)c[f]=null;
+    if(f==='note'||f==='noteQ3'){const was=!!c.rattrapage;syncRattrapage(c);persist(c.id);if(was!==!!c.rattrapage)renderDrawer();else $('fStat').value=c.statut;return}
+    persist(c.id);
+    if(f==='nom'||f==='code'){dr.querySelector('.dhead h2').textContent=c.nom;dr.querySelector('.dhead div div').textContent=c.code||'Cours'}
+  }));
+  dr.querySelectorAll('[data-col]').forEach(b=>b.onclick=()=>{c.couleur=b.dataset.col;persist(c.id);renderDrawer()});
+  dr.querySelectorAll('[data-ch]').forEach(b=>b.onchange=()=>{c.chapitres[b.dataset.ch].done=b.checked;persist(c.id);renderDrawer()});
+  dr.querySelectorAll('[data-chdel]').forEach(b=>b.onclick=()=>{c.chapitres.splice(+b.dataset.chdel,1);persist(c.id);renderDrawer()});
+  dr.querySelectorAll('[data-edel]').forEach(b=>b.onclick=()=>{c.echeances=c.echeances.filter(e=>e.id!==b.dataset.edel);persist(c.id);renderDrawer()});
+  $('chForm').onsubmit=e=>{e.preventDefault();const t=$('chNew').value.trim();if(!t)return;c.chapitres.push({t,done:false});persist(c.id);renderDrawer();$('chNew').focus()};
+  $('eForm').onsubmit=e=>{e.preventDefault();const t=$('eT').value.trim(),d=$('eD').value;if(!t||!d)return;c.echeances.push({id:uid(),titre:t,date:d,type:$('eY').value});persist(c.id);renderDrawer()};
+  $('dDel').onclick=async()=>{if(!await confirmBox(`Supprimer « ${c.nom} » et tout son contenu ?`))return;if(c.syllabus?.local)idbDel(c.syllabus.local);delete S.courses[c.id];remove(c.id);closeDrawer()};
+  const f=$('sylFile');if(f)f.onchange=()=>f.files[0]&&uploadSyl(c,f.files[0]);
+  const dz=$('sylDrop');if(dz)dropZone(dz,file=>uploadSyl(c,file));
+  if($('sylOpen'))$('sylOpen').onclick=()=>openSyl(c);
+  if($('sylDel'))$('sylDel').onclick=async()=>{if(!await confirmBox('Retirer le syllabus de ce cours ?'))return;if(c.syllabus.local)idbDel(c.syllabus.local);if(c.syllabus.assetId&&S.assets){try{await S.assets.delete(c.syllabus.assetId)}catch(e){}}c.syllabus=null;persist(c.id);renderDrawer()};
+  if($('aiSyl'))$('aiSyl').onclick=()=>analyseSyl(c);
+}
+function dropZone(el,cb){el.addEventListener('dragover',e=>{e.preventDefault();el.classList.add('over')});el.addEventListener('dragleave',()=>el.classList.remove('over'));el.addEventListener('drop',e=>{e.preventDefault();el.classList.remove('over');const f=e.dataTransfer.files[0];if(f)cb(f)})}
+
+/* ---------- syllabus ---------- */
+const fileCache={};
+async function uploadSyl(c,file){
+  const st=$('sylStatus');if(st)st.textContent='Envoi du syllabus…';
+  try{
+    fileCache[c.id]=file;
+    if(S.assets){const r=await S.assets.upload(file);c.syllabus={assetId:r.id,url:r.url,name:file.name,size:r.sizeBytes||file.size}}
+    else{const k='s-'+c.id;await idbPut(k,file);c.syllabus={local:k,name:file.name,size:file.size}}
+    persist(c.id);renderDrawer();toast('Syllabus déposé');
+    if(S.sample&&!c.chapitres.length)$('sylStatus').textContent='Astuce : « Analyser avec Claude » remplit les chapitres et les échéances.';
+  }catch(e){if(st)st.textContent=e?.message||'Le dépôt a échoué.'}
+}
+async function getSylBlob(c){
+  if(fileCache[c.id])return fileCache[c.id];
+  if(c.syllabus?.local)return idbGet(c.syllabus.local);
+  if(c.syllabus?.assetId){const r=await fetch('/_blob/'+c.syllabus.assetId);if(!r.ok)throw new Error('Fichier introuvable');return r.blob()}
+}
+async function openSyl(c){
+  if(c.syllabus?.assetId){const a=document.createElement('a');a.href='/_blob/'+c.syllabus.assetId;a.target='_blank';a.rel='noopener';a.click();return}
+  try{const b=await getSylBlob(c);if(!b){toast('Fichier introuvable sur cet appareil');return}window.open(URL.createObjectURL(b),'_blank')}catch(e){toast('Impossible d’ouvrir le fichier')}
+}
+let pdfReady=null;
+function loadPdf(){
+  if(pdfReady)return pdfReady;
+  const load=src=>new Promise((r,j)=>{const s=document.createElement('script');s.src=src;s.onload=r;s.onerror=j;document.head.append(s)});
+  const base=(NATIVE||!window.claude?.use)?'vendor/pdfjs/':'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  pdfReady=load(base+'pdf.min.js').then(()=>load(base+'pdf.worker.min.js')).then(()=>{pdfjsLib.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.js';return pdfjsLib});
+  return pdfReady;
+}
+async function pdfText(blob,max=60){
+  const lib=await loadPdf();
+  const doc=await lib.getDocument({data:new Uint8Array(await blob.arrayBuffer()),isEvalSupported:false}).promise;
+  let out='';
+  for(let i=1;i<=Math.min(doc.numPages,max);i++){const p=await doc.getPage(i);const tc=await p.getTextContent();let line='',y=null;for(const it of tc.items){const yy=it.transform?.[5];if(y!=null&&Math.abs(yy-y)>2){out+=line.trim()+'\n';line=''}line+=it.str+' ';y=yy}out+=line.trim()+'\n'}
+  return out;
+}
+/* lecture du syllabus sans Claude : sections, titulaire, chapitres et dates */
+const MOIS={janvier:1,février:2,fevrier:2,mars:3,avril:4,mai:5,juin:6,juillet:7,août:8,aout:8,septembre:9,octobre:10,novembre:11,décembre:12,decembre:12};
+function analyseLocal(txt){
+  const L=txt.split('\n').map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean);
+  const bare=l=>l.replace(/^[\d.\s)\-–•]+/,'');
+  const HEAD=/^(contenus?|objectifs?|acquis d.apprentissage|description|programme|plan du cours|table des mati[eè]res|m[ée]thodes? d.[ée]valuation|modes? d.[ée]valuation|modalit[ée]s d.[ée]valuation|[ée]valuation|pr[ée]-?requis|bibliographie|supports?|m[ée]thodes? d.enseignement|organisation|r[ée]f[ée]rences|titulaires?|enseignants?|langue|volume horaire|cr[ée]dits|r[ée]sum[ée])\b/i;
+  const isHead=l=>l.length<80&&HEAD.test(bare(l));
+  const section=re=>{const i=L.findIndex(l=>isHead(l)&&re.test(bare(l)));if(i<0)return [];const out=[];const after=L[i].split(/[:：]/).slice(1).join(':').trim();if(after)out.push(after);for(let j=i+1;j<L.length&&out.length<16;j++){if(isHead(L[j]))break;out.push(L[j])}return out};
+  const cut=(a,n)=>{const t=a.join(' ').replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n).replace(/\s\S*$/,'')+'…':t};
+  const contenu=section(/^(contenu|description|programme|plan du cours|table des mati|r[ée]sum)/i),obj=section(/^(objectif|acquis)/i),ev=section(/[ée]valuation/i),pre=section(/^pr[ée]-?requis/i);
+  let tit='';for(const l of L){const m=bare(l).match(/^(titulaires?|enseignants?|professeurs?|responsables?)(?: du cours)?\s*[:\-–]\s*(.{3,120})/i);if(m){tit=m[2];break}}
+  if(!tit){const i=L.findIndex(l=>/^(titulaires?|enseignants?)\s*:?$/i.test(l));if(i>=0&&L[i+1]&&L[i+1].length<120)tit=L[i+1]}
+  const em=txt.match(/(\d{1,2}(?:[.,]\d{1,2})?)\s*(?:cr[ée]dits|ects)/i);
+  const chRe=/^(?:chapitre|chap\.?|partie|module|le[çc]on|s[ée]ance|th[èe]me|unit[ée])\s*[\dIVX]+\s*[:.\-–)]?\s*(.{3,100})$/i,numRe=/^(\d{1,2})[.)]\s+([A-ZÀ-ÖÙ-Ý].{3,100})$/;
+  const seen=new Set(),chap=[];const add=t=>{t=t.replace(/[.;:]+$/,'').trim();const k=t.toLowerCase();if(t.length>3&&!seen.has(k)&&chap.length<30){seen.add(k);chap.push(t)}};
+  for(const l of L){let m=l.match(chRe);if(m){add(m[1]);continue}}
+  if(chap.length<2){for(const l of contenu){const m=l.match(numRe)||l.match(/^[•\-–*▪◦]\s*(.{4,100})$/);if(m)add(m[2]||m[1])}}
+  if(chap.length<2){let n=0;for(const l of L){const m=l.match(numRe);if(m&&+m[1]===n+1){add(m[2]);n++}}}
+  const ech=[];const KW=/(examen|interrogation|interro|test|travail|projet|rapport|remise|d[ée]p[ôo]t|labo|tp|partiel)/i;
+  for(const l of L){if(!KW.test(l))continue;let d=null;let m=l.match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/);
+    if(m){let y=+m[3];if(y<100)y+=2000;d=[y,+m[2],+m[1]]}else{m=l.toLowerCase().match(/(\d{1,2})(?:er)?\s+(janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre)\s+(\d{4})/);if(m)d=[+m[3],MOIS[m[2].replace('û','u')]||MOIS[m[2]],+m[1]]}
+    if(d&&d[1]>=1&&d[1]<=12&&d[2]>=1&&d[2]<=31){const k=l.match(KW)[1].toLowerCase();ech.push({titre:l.slice(0,120),date:`${d[0]}-${String(d[1]).padStart(2,'0')}-${String(d[2]).padStart(2,'0')}`,type:/examen|partiel/.test(k)?'examen':/interro|test/.test(k)?'interro':/labo|tp/.test(k)?'labo':'travail'})}}
+  return {resume:cut(obj.length?obj:contenu,600),evaluation:cut(ev,700),prerequis:cut(pre,300),titulaire:tit,ects:em?num(em[1]):null,chapitres:chap,echeances:ech.slice(0,10)};
+}
+async function analyseSyl(c){
+  const st=$('sylStatus'),b=$('aiSyl');b.disabled=true;st.textContent='Lecture du PDF…';
+  try{
+    const blob=await getSylBlob(c);const txt=(await pdfText(blob)).slice(0,40000);
+    if(txt.trim().length<50)throw new Error('Le PDF ne contient pas de texte lisible (document scanné ?).');
+    let r=null;
+    if(!S.sample){st.textContent='Lecture du syllabus…';r=analyseLocal(txt)}
+    else{st.textContent='Claude lit le syllabus…';
+    r=await S.sample.json(`Tu aides un étudiant universitaire belge. Voici le texte du syllabus (fiche descriptive) du cours « ${c.nom} »${c.code?' ('+c.code+')':''}. Réponds UNIQUEMENT avec un objet JSON :
+{"resume":"3 à 5 phrases sur le contenu et les objectifs","evaluation":"modalités d'évaluation précises (examen écrit/oral, pondérations, travaux, session)","prerequis":"prérequis ou chaîne vide","titulaire":"nom du ou des titulaires ou chaîne vide","ects":nombre ou null,"chapitres":["titres courts des chapitres ou thèmes, dans l'ordre"],"echeances":[{"titre":"...","date":"AAAA-MM-JJ ou chaîne vide","type":"examen|travail|interro|labo|autre"}]}
+Texte du syllabus :
+"""${txt}"""`,{modelTier:'default'}).catch(e=>{if(e?.code==='not_granted'||e?.code==='capability_disabled')return analyseLocal(txt);throw e})}
+    const parts=[];
+    if(r.resume)parts.push('Résumé\n'+r.resume);
+    if(r.evaluation)parts.push('Évaluation\n'+r.evaluation);
+    if(r.prerequis)parts.push('Prérequis\n'+r.prerequis);
+    c.analyse=parts.join('\n\n');
+    if(r.titulaire&&!c.titulaire)c.titulaire=String(r.titulaire);
+    const have=new Set(c.chapitres.map(x=>x.t.toLowerCase()));
+    for(const t of (r.chapitres||[]))if(typeof t==='string'&&t.trim()&&!have.has(t.toLowerCase()))c.chapitres.push({t:t.trim().slice(0,200),done:false});
+    let ne=0;for(const e of (r.echeances||[]))if(e&&e.titre&&/^\d{4}-\d{2}-\d{2}$/.test(e.date||'')){c.echeances.push({id:uid(),titre:String(e.titre).slice(0,200),date:e.date,type:TYPES[e.type]?e.type:'autre'});ne++}
+    persist(c.id);renderDrawer();toast(`Syllabus analysé : ${(r.chapitres||[]).length} chapitres${ne?', '+ne+' échéances':''}`);
+  }catch(e){if($('sylStatus'))$('sylStatus').textContent=e?.code==='rate_limited'?'Claude est très sollicité, réessaie dans un moment.':(e?.message||'L’analyse a échoué.');if($('aiSyl'))$('aiSyl').disabled=false}
+}
+
+/* ---------- PAE import ---------- */
+dropZone($('paeDrop'),f=>readPae(f));
+$('paeFile').onchange=()=>$('paeFile').files[0]&&readPae($('paeFile').files[0]);
+async function readPae(f){
+  $('paeStatus').textContent='Lecture du fichier…';
+  try{const t=/pdf/i.test(f.type)||/\.pdf$/i.test(f.name)?await pdfText(f,30):await f.text();$('paeText').value=t;$('paeStatus').textContent='Texte extrait. Clique sur « Repérer les cours ».';hotSnap()}
+  catch(e){$('paeStatus').textContent='Impossible de lire ce PDF. Colle son texte à la place.'}
+}
+function parseLocal(t){
+  const out=[];const seen=new Set();
+  for(const raw of t.split(/\n/)){
+    const line=raw.replace(/\s+/g,' ').trim();
+    const m=line.match(/\b([A-Z]{2,8}[-\s]?\d{3,5}[A-Z]?)\b/);if(!m)continue;
+    const code=m[1].replace(/\s/,'');if(seen.has(code))continue;
+    let ects=null;const e=line.match(/(\d{1,2}(?:[.,]\d{1,2})?)\s*(?:ects|crédits?|credits?|cr\b)/i);if(e)ects=num(e[1]);
+    let rest=line.replace(m[0],' ');
+    if(ects==null){const n=[...rest.matchAll(/(?:^|\s)(\d{1,2}(?:[.,]\d{1,2})?)(?=\s|$)/g)].filter(x=>num(x[1])>0&&num(x[1])<=30);if(n.length){const l=n[n.length-1];ects=num(l[1]);rest=rest.slice(0,l.index)+' '+rest.slice(l.index+l[0].length)}}
+    const q=/\bannuel(le)?\b|\bQ1\s*(?:et|\+|&|-)\s*Q2\b/i.test(line)?'Annuel':/\bQ2\b|2e quadri|second quadri/i.test(line)?'Q2':/\bQ1\b|1er quadri|premier quadri/i.test(line)?'Q1':'';
+    const nom=rest.replace(/\d{1,2}(?:[.,]\d{1,2})?\s*(?:ects|crédits?|credits?|cr\b)/ig,'').replace(/\b(Q1|Q2|annuel(le)?)\b/ig,'').replace(/[|;:\t]+/g,' ').replace(/\s+/g,' ').trim();
+    seen.add(code);out.push({code,nom:nom||code,ects:ects??5,quadri:q||'Q1',titulaire:''});
+  }
+  return out;
+}
+$('paeGo').onclick=async()=>{
+  const t=$('paeText').value.trim();if(!t){$('paeStatus').textContent='Dépose ton PAE ou colle son texte d’abord.';return}
+  const b=$('paeGo');b.disabled=true;let rows=[];
+  if(S.sample){
+    $('paeStatus').textContent='Claude lit ton PAE…';
+    try{const r=await S.sample.json(`Voici le texte d'un PAE (programme annuel de l'étudiant) d'une haute école ou université belge. Extrais toutes les unités d'enseignement (cours) inscrites. Réponds UNIQUEMENT par un tableau JSON d'objets {"code":"code du cours ou chaîne vide","nom":"intitulé complet","ects":nombre de crédits,"quadri":"Q1"|"Q2"|"Annuel","titulaire":"nom ou chaîne vide"}. Ignore les totaux, en-têtes et informations administratives.
+Texte :
+"""${t.slice(0,40000)}"""`,{modelTier:'default'});
+      if(Array.isArray(r))rows=r.filter(x=>x&&(x.nom||x.code)).map(x=>({code:String(x.code||'').slice(0,30),nom:String(x.nom||x.code).slice(0,200),ects:num(x.ects)??5,quadri:['Q1','Q2','Annuel'].includes(x.quadri)?x.quadri:'Q1',titulaire:String(x.titulaire||'').slice(0,120)}));
+    }catch(e){}
+  }
+  if(!rows.length)rows=parseLocal(t);
+  b.disabled=false;
+  S.preview=rows.map(r=>({...r,on:!list().some(c=>c.code&&c.code===r.code)}));
+  $('paeStatus').textContent=rows.length?`${rows.length} cours repérés. Vérifie puis ajoute.`:'Aucun cours repéré. Vérifie le texte ou ajoute tes cours à la main.';
+  renderPreview();
+};
+function renderPreview(){
+  const p=S.preview;if(!p.length){$('paePreview').innerHTML='';return}
+  const tot=p.filter(r=>r.on).reduce((s,r)=>s+(num(r.ects)||0),0);
+  $('paePreview').innerHTML=`<table class="stack"><thead><tr><th>Garder</th><th>Code</th><th>Intitulé</th><th>ECTS</th><th>Quadri</th></tr></thead><tbody>${p.map((r,i)=>`<tr><td><input type="checkbox" data-pi="${i}" data-k="on" ${r.on?'checked':''} style="width:22px;height:22px;min-height:0" aria-label="Garder"></td><td><input data-pi="${i}" data-k="code" value="${esc(r.code)}" aria-label="Code"></td><td><input data-pi="${i}" data-k="nom" value="${esc(r.nom)}" aria-label="Intitulé"></td><td><input data-pi="${i}" data-k="ects" type="number" step="0.5" value="${esc(r.ects)}" style="width:70px" aria-label="ECTS"></td><td><select data-pi="${i}" data-k="quadri" aria-label="Quadrimestre" style="min-height:36px;padding:4px">${['Q1','Q2','Annuel'].map(q=>`<option ${r.quadri===q?'selected':''}>${q}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table>
+  <div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap"><button class="btn" id="paeAdd">Ajouter ${p.filter(r=>r.on).length} cours (${tot} ECTS)</button><button class="btn ghost" id="paeCancel">Annuler</button></div>`;
+  $('paePreview').querySelectorAll('[data-pi]').forEach(i=>i.addEventListener('change',()=>{const r=p[i.dataset.pi];r[i.dataset.k]=i.type==='checkbox'?i.checked:i.dataset.k==='ects'?num(i.value):i.value;if(i.type==='checkbox')renderPreview()}));
+  $('paeAdd').onclick=()=>{let n=0;for(const r of p.filter(r=>r.on)){const c=blank({code:r.code,nom:r.nom,ects:r.ects,quadri:r.quadri,titulaire:r.titulaire||''});S.courses[c.id]=c;persist(c.id);n++}
+    S.preview=[];$('paeText').value='';hotSnap();$('paePreview').innerHTML='';$('paeStatus').textContent='';toast(n+' cours ajoutés');location.hash='#cours'};
+  $('paeCancel').onclick=()=>{S.preview=[];renderPreview()};
+}
+
+/* ---------- settings & backup ---------- */
+function renderTpls(){
+  const cur=S.settings.template||'nuit';
+  $('tpls').innerHTML=TPLS.map(([k,n,b,a,g,d])=>{const fg=k==='nuit'?'#ececf4':'#111';return `<button class="tpl" data-tpl="${k}" aria-pressed="${cur===k}" style="background:${g};color:${fg}"><i style="background:${b};height:46px;${k==='carnet'?'border-bottom:5px solid #111':''}"></i><span class="mini"><b style="background:${a};width:45%"></b><b style="background:${fg};opacity:.15;width:90%"></b><b style="background:${fg};opacity:.15;width:70%"></b></span><span style="font-size:17px">${n}${cur===k?' · actif':''}</span><small>${d}</small></button>`}).join('');
+  $('tpls').querySelectorAll('[data-tpl]').forEach(b=>b.onclick=()=>{S.settings.template=b.dataset.tpl;applyTpl();persist('settings');renderTpls()});
+}
+function renderSettings(){
+  const m={sAnnee:'annee',sObj:'objectif',sProg:'programme'};
+  for(const [i,k] of Object.entries(m)){const el=$(i);if(document.activeElement!==el)el.value=S.settings[k]??'';el.oninput=()=>{S.settings[k]=k==='objectif'?num(el.value):el.value;persist('settings');$('sub').textContent=[S.settings.programme,S.settings.annee].filter(Boolean).join(' · ')||'Programme annuel de l’étudiant'}}
+}
+$('bkCopy').onclick=async()=>{const txt=JSON.stringify({app:'pae',v:1,settings:S.settings,courses:list()});try{await navigator.clipboard.writeText(txt);toast('Sauvegarde copiée')}catch(e){$('bkArea').hidden=false;$('bkText').value=txt;$('bkText').select();toast('Copie bloquée : sélectionne le texte et copie-le')}};
+$('bkShow').onclick=()=>{$('bkArea').hidden=!$('bkArea').hidden};
+$('bkRestore').onclick=async()=>{
+  let d;try{d=JSON.parse($('bkText').value)}catch(e){toast('Sauvegarde illisible');return}
+  if(!d||!Array.isArray(d.courses)){toast('Ce n’est pas une sauvegarde de l’appli');return}
+  if(!await confirmBox(`Restaurer ${d.courses.length} cours ? Les cours existants avec le même identifiant seront remplacés.`))return;
+  for(const c of d.courses){if(!c||typeof c!=='object')continue;const x=blank(c);x.chapitres=Array.isArray(x.chapitres)?x.chapitres:[];x.echeances=Array.isArray(x.echeances)?x.echeances:[];S.courses[x.id]=x;persist(x.id)}
+  if(d.settings){Object.assign(S.settings,d.settings);persist('settings')}
+  $('bkText').value='';toast('Données restaurées');refresh();
+};
+
+/* ---------- study timer ---------- */
+const T={len:25,left:25*60,run:false,brk:false,int:null,end:0};
+function renderEtude(){
+  const sel=$('tCourse'),cur=sel.value;
+  sel.innerHTML='<option value="">Choisis un cours</option>'+list().map(c=>`<option value="${esc(c.id)}">${esc((c.code?c.code+' · ':'')+c.nom)}</option>`).join('');
+  sel.value=cur;
+  const cs=list().filter(c=>c.minutes>0).sort((a,b)=>b.minutes-a.minutes);const max=cs[0]?.minutes||1;
+  $('hours').innerHTML=cs.length?cs.map(c=>`<li style="flex-wrap:wrap"><span><strong>${esc(c.code||c.nom)}</strong> <span class="muted">${esc(c.code?c.nom:'')}</span></span><span>${Math.round(c.minutes/6)/10} h</span><span class="bar" style="flex-basis:100%;height:8px"><i style="width:${c.minutes/max*100}%;background:${esc(c.couleur)}"></i></span></li>`).join(''):'<li class="muted">Lance une session pour suivre ton temps d’étude.</li>';
+  $('planBtn').hidden=!S.sample;$('planHint').hidden=!S.sample;
+}
+const clock=()=>{const s=Math.max(0,T.left);$('tClock').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+function tick(){T.left=Math.round((T.end-Date.now())/1000);clock();if(T.left<=0)phaseDone()}
+function phaseDone(){
+  clearInterval(T.int);T.run=false;$('tStart').textContent='Démarrer';
+  if(!T.brk){const c=S.courses[$('tCourse').value];if(c){c.minutes=(c.minutes||0)+T.len;persist(c.id)}toast('Session terminée, place à 5 minutes de pause');T.brk=true;T.left=5*60;$('tPhase').textContent='Pause';if(S.view==='etude')renderEtude()}
+  else{toast('Pause terminée');T.brk=false;T.left=T.len*60;$('tPhase').textContent='Session de travail'}
+  clock();
+}
+$('tStart').onclick=()=>{if(T.run){clearInterval(T.int);T.run=false;$('tStart').textContent='Reprendre';return}T.end=Date.now()+T.left*1000;T.int=setInterval(tick,500);T.run=true;$('tStart').textContent='Pause'};
+$('tReset').onclick=()=>{clearInterval(T.int);T.run=false;T.brk=false;T.left=T.len*60;$('tStart').textContent='Démarrer';$('tPhase').textContent='Session de travail';clock()};
+$('tLen').onchange=()=>{T.len=+$('tLen').value;if(!T.run&&!T.brk){T.left=T.len*60;clock()}};
+
+$('planBtn').onclick=async()=>{
+  const b=$('planBtn');b.disabled=true;$('planOut').innerHTML='<p class="muted">Claude prépare ton plan…</p>';
+  const t=today();const iso=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
+  const data=list().filter(c=>c.statut!=='reussi'&&c.statut!=='dispense').map(c=>({cours:(c.code?c.code+' ':'')+c.nom,ects:c.ects,quadri:c.quadri,chapitres_restants:c.chapitres.filter(x=>!x.done).map(x=>x.t),echeances:c.echeances.filter(e=>(days(e.date)??-1)>=0).map(e=>({titre:e.titre,date:e.date,type:e.type})),heures_deja_etudiees:Math.round((c.minutes||0)/60)}));
+  if(!data.length){$('planOut').innerHTML='<p class="muted">Tous tes cours sont réussis ou dispensés.</p>';b.disabled=false;return}
+  try{const r=await S.sample(`Tu es un coach d'étude pour un étudiant universitaire belge. Aujourd'hui nous sommes le ${iso}. Voici ses cours en cours avec crédits ECTS, chapitres restants et échéances :
+${JSON.stringify(data)}
+Propose un plan de révision concret pour les 14 prochains jours : une ligne par jour au format « Jour JJ/MM : cours – tâche (durée) », en priorisant les échéances proches et les cours à forts crédits, avec des pauses réalistes. Termine par 3 conseils courts. Texte brut en français, sans Markdown.`,{modelTier:'default',onText:({text})=>{$('planOut').innerHTML='';const d=document.createElement('div');d.className='ai';d.textContent=text;$('planOut').append(d)}});
+    $('planOut').innerHTML='';const d=document.createElement('div');d.className='ai';d.textContent=r.text;$('planOut').append(d);
+  }catch(e){$('planOut').innerHTML=`<p class="muted">${esc(e?.code==='rate_limited'?'Claude est très sollicité, réessaie dans un moment.':'Le plan n’a pas pu être généré.')}</p>`}
+  b.disabled=false;
+};
+
+/* ---------- draft restore across updates ---------- */
+const h=window.claude?.hot;
+function hotSnap(){h?.snapshot?.(()=>({pae:$('paeText').value,preview:S.preview}))}
+$('paeText').addEventListener('input',hotSnap);
+const startHot=d=>{if(d?.pae)$('paeText').value=d.pae;if(Array.isArray(d?.preview)&&d.preview.length){S.preview=d.preview;renderPreview()}};
+if(h?.ready)h.ready(startHot);else startHot(h?.data);
+
+clock();
+boot();
+}
+</script>
+</body>
+</html>
