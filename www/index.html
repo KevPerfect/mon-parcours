@@ -202,6 +202,40 @@ td input{min-height:36px;padding:6px 8px}
 .modal.on{display:grid}
 .modal .panel{max-width:440px;width:100%}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+.dhead{flex-wrap:wrap}
+.dtabs{flex-basis:100%;display:flex;gap:6px;overflow-x:auto;padding:2px 0 2px;scrollbar-width:none}
+.dtabs button{flex:none;border:1px solid var(--hmute);background:transparent;color:var(--hink);border-radius:999px;padding:6px 14px;min-height:36px;font-weight:700;font-size:14px}
+.dtabs button[aria-selected=true]{background:var(--hink);color:var(--band);border-color:var(--hink)}
+:root[data-tpl=nuit] .dtabs button[aria-selected=true]{background:#22d3ee;color:#041318;border-color:#22d3ee}
+.pill.ty{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.qlist{display:grid;gap:10px}
+.qa{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px}
+.qa.done .q{text-decoration:line-through;color:var(--mute)}
+.qa .q,.eq .q{white-space:pre-wrap;flex:1}
+.cb{width:22px;height:22px;min-height:0;flex:none;margin-top:2px;accent-color:var(--acc)}
+.qa summary{cursor:pointer;color:var(--acc2);font-weight:700;font-size:14px}
+.rep{white-space:pre-wrap;background:var(--soft);border-radius:10px;padding:10px;margin-top:6px;font-size:15px}
+.tag{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.eq{margin:0;padding-left:22px;display:grid;gap:12px}
+.chr{font:700 20px var(--fd);color:var(--acc2)}
+.vlist li{flex-wrap:wrap}.vbtns{display:flex;gap:6px;flex-wrap:wrap}
+.vp{position:fixed;inset:0;z-index:30;background:#000d;display:none;align-items:center;justify-content:center;padding:12px}
+.vp.on{display:flex}
+.vp .box{width:min(900px,100%);background:#0b0b12;border:1px solid #26263a;border-radius:18px;overflow:hidden;color:#ececf4}
+.vp .stage{min-height:min(56vw,500px);max-height:75vh;overflow:auto;position:relative;display:flex;flex-direction:column;padding:clamp(16px,4vw,44px);background:radial-gradient(120% 140% at 0% 0%,#123044 0%,#0b0b12 60%)}
+.vp .stage::before{content:"";position:absolute;width:60%;aspect-ratio:1;right:-20%;bottom:-40%;border-radius:50%;background:radial-gradient(#22d3ee22,transparent 65%);animation:vglow 9s ease-in-out infinite alternate;pointer-events:none}
+@keyframes vglow{to{transform:translate(-30%,-25%) scale(1.2)}}
+.vp .vtop{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:#9a9ab3;text-transform:uppercase;letter-spacing:.06em;position:relative}
+.vp .scene{margin:auto 0;position:relative;animation:vin .6s ease both}
+@keyframes vin{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.vp h3{font:700 clamp(24px,4.6vw,44px)/1.1 "Space Grotesk",var(--fd);margin:18px 0 14px;color:#22d3ee}
+.vp p{font-size:clamp(16px,2.4vw,22px);line-height:1.45;margin:0;max-width:60ch}
+.vp .kw{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.vp .kw span{border:1px solid #22d3ee66;color:#a5f3fc;border-radius:999px;padding:3px 12px;font-size:14px}
+.vp .bar{height:4px;background:#26263a}.vp .bar i{display:block;height:100%;width:0;background:#22d3ee;transition:width .4s}
+.vp .ctl{display:flex;gap:8px;align-items:center;padding:12px;flex-wrap:wrap}
+.vp .btn:not(.ghost){background:#22d3ee;color:#041318}.vp .btn.ghost{color:#ececf4;border-color:#33334d}
+@media(prefers-reduced-motion:reduce){.vp .scene,.vp .stage::before{animation:none}}
+.pill.lib{background:#22d3ee22;color:var(--acc2);border:1px solid var(--acc2)}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
 <header><div class="wrap">
@@ -246,9 +280,10 @@ td input{min-height:36px;padding:6px 8px}
   <section id="v-cours" hidden>
     <div class="filters">
       <input id="q" type="search" placeholder="Rechercher un cours, un code, un titulaire…" aria-label="Rechercher">
-      <select id="fq" aria-label="Quadrimestre"><option value="">Tous les quadrimestres</option><option>Q1</option><option>Q2</option><option>Annuel</option><option value="Q3">Q3 · Rattrapage</option></select>
+      <select id="fq" aria-label="Quadrimestre"><option value="">Tous les quadrimestres</option><option>Q1</option><option>Q2</option><option>Annuel</option><option value="Q3">Q3 · Rattrapage</option><option value="libre">Filière libre (hors PAE)</option></select>
       <select id="fs" aria-label="Statut"><option value="">Tous les statuts</option></select>
       <button class="btn" id="addCourse">Ajouter un cours</button>
+      <button class="btn ghost" id="addLibre">Ajouter un cours hors PAE</button>
     </div>
     <div id="coursList"></div>
   </section>
@@ -379,7 +414,7 @@ function syncRattrapage(c){
     const q3=num(c.noteQ3);c.statut=q3==null?'echec':q3>=10?'reussi':'echec'}
   else{c.rattrapage=false;c.noteQ3=null;c.echeances=c.echeances.filter(e=>e.id!==id);if(n!=null&&(c.statut==='echec'||c.statut==='a_suivre'||c.statut==='en_cours'))c.statut='reussi'}
 }
-function blank(o={}){return Object.assign({id:uid(),code:'',nom:'Nouveau cours',ects:5,quadri:'Q1',titulaire:'',statut:'a_suivre',note:null,cible:null,couleur:COLORS[Object.keys(S.courses).length%COLORS.length],syllabus:null,chapitres:[],echeances:[],notes:'',analyse:'',minutes:0,created:Date.now()},o)}
+function blank(o={}){return Object.assign({id:uid(),code:'',nom:'Nouveau cours',ects:5,quadri:'Q1',titulaire:'',statut:'a_suivre',note:null,cible:null,couleur:COLORS[Object.keys(S.courses).length%COLORS.length],syllabus:null,chapitres:[],echeances:[],notes:'',analyse:'',minutes:0,created:Date.now(),exercices:[],examens:[],videos:[]},o,{type:o.type||guessType(o.nom)})}
 
 /* ---------- storage ---------- */
 const timers={},chains={},pending={};
@@ -419,6 +454,7 @@ async function boot(){
   $('offlineBtn').onclick=()=>{clearTimeout(slow);startLocal('Données sur cet appareil')};
   claude.use('assets').then(a=>{S.assets=a}).catch(()=>{});
   claude.use('sample').then(s=>{S.sample=s;document.querySelectorAll('[data-ai]').forEach(b=>b.hidden=!s)}).catch(()=>{});
+  claude.use('tts').then(t=>{S.tts=t||null}).catch(()=>{});
   claude.use('desktop').then(async d=>{S.desktop=d;if(d?.fs){try{d.app.dock.setIcon(kpIcon()).catch(()=>{})}catch(e){}autoSync()}try{const st=await d?.install?.state();const b=$('installBtn');if(st==='available'){b.hidden=false;b.onclick=()=>d.install.request()}else if(st==='installed'&&d.install.open){b.hidden=false;b.textContent='Ouvrir l’app';b.onclick=()=>d.install.open()}}catch(e){}}).catch(()=>{});
   let db=null,user=null;
   try{[db,user]=await Promise.all([claude.use('db'),claude.use('user')])}catch(e){}
@@ -475,7 +511,7 @@ function refresh(){
 
 /* ---------- stats ---------- */
 function stats(){
-  const cs=list();
+  const cs=list().filter(c=>!c.libre);
   const ins=cs.reduce((s,c)=>s+(num(c.ects)||0),0);
   const val=cs.filter(c=>c.statut==='reussi'||c.statut==='dispense').reduce((s,c)=>s+(num(c.ects)||0),0);
   const noted=cs.filter(c=>nf(c)!=null&&c.statut!=='dispense');
@@ -703,19 +739,20 @@ $('fs').innerHTML+=Object.entries(STATUTS).map(([k,v])=>`<option value="${k}">${
 ['q','fq','fs'].forEach(i=>$(i).addEventListener('input',renderCours));
 function renderCours(){
   const q=$('q').value.toLowerCase(),fq=$('fq').value,fs=$('fs').value;
-  const cs=list().filter(c=>(!fq||(fq==='Q3'?c.rattrapage:c.quadri===fq))&&(!fs||c.statut===fs)&&(!q||[c.code,c.nom,c.titulaire].join(' ').toLowerCase().includes(q)));
+  const cs=list().filter(c=>(!fq||(fq==='Q3'?c.rattrapage:fq==='libre'?c.libre:c.quadri===fq))&&(!fs||c.statut===fs)&&(!q||[c.code,c.nom,c.titulaire].join(' ').toLowerCase().includes(q)));
   if(!Object.keys(S.courses).length){$('coursList').innerHTML=`<div class="panel empty"><h2>Aucun cours pour l’instant</h2><p class="muted">Importe ton PAE ou ajoute un cours à la main.</p><a class="btn" href="#importer" style="display:inline-block;text-decoration:none">Importer mon PAE</a></div>`;return}
-  const groups=['Q1','Q2','Annuel','','Q3'].map(g=>({g,c:cs.filter(c=>g==='Q3'?c.rattrapage:!c.rattrapage&&(c.quadri||'')===g)})).filter(x=>x.c.length);
-  $('coursList').innerHTML=groups.length?groups.map(({g,c})=>`<div class="qh"><strong>${g==='Q3'?'Q3 · Session de rattrapage (examens en août)':g||'Sans quadrimestre'}</strong><span>${c.reduce((s,x)=>s+(num(x.ects)||0),0)} ECTS</span></div><div class="cards">${c.map(card).join('')}</div>`).join(''):'<p class="muted">Aucun cours ne correspond.</p>';
+  const groups=['Q1','Q2','Annuel','','libre','Q3'].map(g=>({g,c:cs.filter(c=>g==='Q3'?c.rattrapage:g==='libre'?!c.rattrapage&&c.libre:!c.rattrapage&&!c.libre&&(c.quadri||'')===g).sort((a,b)=>g==='libre'?(a.quadri||'').localeCompare(b.quadri||''):0)})).filter(x=>x.c.length);
+  $('coursList').innerHTML=groups.length?groups.map(({g,c})=>`<div class="qh"><strong>${g==='Q3'?'Q3 · Session de rattrapage (examens en août)':g==='libre'?'Filière libre · cours hors PAE':g||'Sans quadrimestre'}</strong><span>${c.reduce((s,x)=>s+(num(x.ects)||0),0)} ECTS</span></div><div class="cards">${c.map(card).join('')}</div>`).join(''):'<p class="muted">Aucun cours ne correspond.</p>';
 }
 function card(c){
   const ch=c.chapitres.length,d=c.chapitres.filter(x=>x.done).length;
   const nx=(c.echeances||[]).filter(e=>(days(e.date)??-1)>=0).sort((a,b)=>a.date.localeCompare(b.date))[0];
   return `<button class="card" style="--c:${esc(c.couleur)}" data-open="${esc(c.id)}"><span class="code"><span>${esc(c.code||'—')}</span><span>${esc(c.ects)} ECTS</span></span><h3>${esc(c.nom)}</h3>
-  <span class="meta"><span class="pill s-${esc(c.statut)}">${STATUTS[c.statut]||''}</span>${c.rattrapage?'<span class="pill s-q3">Rattrapage Q3</span>':''}${num(c.note)!=null?`<strong>${esc(c.note)}/20</strong>`:''}${num(c.noteQ3)!=null?`<strong>→ ${esc(c.noteQ3)}/20</strong>`:''}<span>${c.syllabus?'Syllabus déposé':'Pas de syllabus'}</span></span>
+  <span class="meta"><span class="pill s-${esc(c.statut)}">${STATUTS[c.statut]||''}</span><span class="pill ty">${CTYPE_S[ctype(c)]}</span>${c.libre?`<span class="pill lib">Filière libre · ${esc(c.quadri||'?')}</span>`:''}${c.rattrapage?'<span class="pill s-q3">Rattrapage Q3</span>':''}${num(c.note)!=null?`<strong>${esc(c.note)}/20</strong>`:''}${num(c.noteQ3)!=null?`<strong>→ ${esc(c.noteQ3)}/20</strong>`:''}<span>${c.syllabus?'Syllabus déposé':'Pas de syllabus'}</span></span>
   ${ch?`<span class="bar" style="height:8px"><i style="width:${d/ch*100}%;background:${esc(c.couleur)}"></i></span><span class="muted" style="font-size:13px">${d}/${ch} chapitres${nx?' · '+esc(nx.titre)+' le '+fmtD(nx.date):''}</span>`:(nx?`<span class="muted" style="font-size:13px">${esc(nx.titre)} le ${fmtD(nx.date)}</span>`:'')}</button>`;
 }
 $('addCourse').onclick=()=>{const c=blank();S.courses[c.id]=c;persist(c.id);openCourse(c.id);refresh()};
+$('addLibre').onclick=()=>{const c=blank({libre:true,nom:'Nouveau cours (filière libre)'});S.courses[c.id]=c;persist(c.id);openCourse(c.id);refresh();setTimeout(()=>{$('fNom')?.select()},80)};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openCourse(b.dataset.open)});
 
 /* ---------- deadlines view ---------- */
@@ -725,17 +762,71 @@ function renderEch(){
 }
 
 /* ---------- drawer ---------- */
-function openCourse(id){S.open=id;renderDrawer();$('drawer').classList.add('on');$('shade').classList.add('on');$('drawer').setAttribute('aria-hidden','false');setTimeout(()=>$('dClose')?.focus(),50)}
+function openCourse(id){if(S.open!==id)S.tab='infos';S.open=id;renderDrawer();$('drawer').classList.add('on');$('shade').classList.add('on');$('drawer').setAttribute('aria-hidden','false');setTimeout(()=>$('dClose')?.focus(),50)}
 function closeDrawer(){S.open=null;$('drawer').classList.remove('on');$('shade').classList.remove('on');$('drawer').setAttribute('aria-hidden','true');refresh()}
 $('shade').onclick=closeDrawer;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&S.open&&!$('modal').classList.contains('on'))closeDrawer()});
+const CTYPES={theorique:'Théorique',pratique:'Pratique (projet)',mixte:'Mixte (théorie + projet)'};
+const CTYPE_S={theorique:'Théorique',pratique:'Pratique',mixte:'Mixte'};
+const ctype=c=>CTYPES[c.type]?c.type:'theorique';
+function guessType(n){return /projet|labo|atelier|stage|tp\b|travaux pratiques|s[ée]minaire|portfolio|m[ée]moire|tfe|d[ée]veloppement d.application/i.test(n||'')?'pratique':'theorique'}
+function tabsOf(c){return [['infos','Infos'],['syllabus','Syllabus'],['exos',ctype(c)==='theorique'?'Exercices':'Projet & exercices'],['videos','Vidéos'],['examens','Examens']]}
 function renderDrawer(){
   const c=S.courses[S.open];const dr=$('drawer');
   if(!c){closeDrawer();return}
-  const sy=c.syllabus;
-  dr.innerHTML=`<div class="dhead"><div><div style="font-size:13px;color:var(--hmute)">${esc(c.code||'Cours')}</div><h2>${esc(c.nom)}</h2></div><button class="btn ghost small" id="dClose" style="color:var(--hink);border-color:var(--hmute)">Fermer</button></div>
-  <div class="dbody">
-   <div class="panel">
+  c.exercices||=[];c.examens||=[];c.videos||=[];
+  const tabs=tabsOf(c);if(!tabs.some(t=>t[0]===S.tab))S.tab='infos';
+  const body={infos:tabInfos,syllabus:tabSyl,exos:tabExos,videos:tabVideos,examens:tabExams}[S.tab](c);
+  dr.innerHTML=`<div class="dhead"><div><div style="font-size:13px;color:var(--hmute)">${esc(c.code||'Cours')} · ${esc(CTYPE_S[ctype(c)])}${c.libre?' · Filière libre ('+esc(c.quadri||'?')+')':''}</div><h2>${esc(c.nom)}</h2></div><button class="btn ghost small" id="dClose" style="color:var(--hink);border-color:var(--hmute)">Fermer</button>
+  <div class="dtabs" role="tablist" aria-label="Parties du cours">${tabs.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${S.tab===k}">${l}</button>`).join('')}</div></div>
+  <div class="dbody">${body}</div>`;
+  $('dClose').onclick=closeDrawer;
+  dr.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;renderDrawer();dr.scrollTop=0;dr.querySelector(`[data-tab="${S.tab}"]`)?.focus()});
+  dr.querySelectorAll('[data-f]').forEach(i=>i.addEventListener(i.tagName==='SELECT'?'change':'input',()=>{
+    const f=i.dataset.f;let v=i.value;
+    if(['ects','note','cible','noteQ3'].includes(f))v=v===''?null:num(v);
+    if(f==='libre')v=!!v;
+    c[f]=v;
+    if(['ects','note','cible','noteQ3'].includes(f)&&v==null)c[f]=null;
+    if(f==='note'||f==='noteQ3'){const was=!!c.rattrapage;syncRattrapage(c);persist(c.id);if(was!==!!c.rattrapage)renderDrawer();else $('fStat').value=c.statut;return}
+    persist(c.id);
+    if(f==='type'||f==='libre'||(f==='quadri'&&c.libre)){renderDrawer();return}
+    if(f==='nom'||f==='code'){dr.querySelector('.dhead h2').textContent=c.nom;dr.querySelector('.dhead div div').textContent=(c.code||'Cours')+' · '+CTYPE_S[ctype(c)]+(c.libre?' · Filière libre ('+(c.quadri||'?')+')':'')}
+  }));
+  const on=(sel,fn)=>dr.querySelectorAll(sel).forEach(fn);
+  on('[data-col]',b=>b.onclick=()=>{c.couleur=b.dataset.col;persist(c.id);renderDrawer()});
+  on('[data-ch]',b=>b.onchange=()=>{c.chapitres[b.dataset.ch].done=b.checked;persist(c.id);renderDrawer()});
+  on('[data-chdel]',b=>b.onclick=()=>{c.chapitres.splice(+b.dataset.chdel,1);persist(c.id);renderDrawer()});
+  on('[data-edel]',b=>b.onclick=()=>{c.echeances=c.echeances.filter(e=>e.id!==b.dataset.edel);persist(c.id);renderDrawer()});
+  if($('chForm'))$('chForm').onsubmit=e=>{e.preventDefault();const t=$('chNew').value.trim();if(!t)return;c.chapitres.push({t,done:false});persist(c.id);renderDrawer();$('chNew').focus()};
+  if($('eForm'))$('eForm').onsubmit=e=>{e.preventDefault();const t=$('eT').value.trim(),d=$('eD').value;if(!t||!d)return;c.echeances.push({id:uid(),titre:t,date:d,type:$('eY').value});persist(c.id);renderDrawer()};
+  if($('dDel'))$('dDel').onclick=async()=>{if(!await confirmBox(`Supprimer « ${c.nom} » et tout son contenu ?`))return;if(c.syllabus?.local)idbDel(c.syllabus.local);delete S.courses[c.id];remove(c.id);closeDrawer()};
+  const f=$('sylFile');if(f)f.onchange=()=>f.files[0]&&uploadSyl(c,f.files[0]);
+  const dz=$('sylDrop');if(dz)dropZone(dz,file=>uploadSyl(c,file));
+  if($('sylOpen'))$('sylOpen').onclick=()=>openSyl(c);
+  if($('sylDel'))$('sylDel').onclick=async()=>{if(!await confirmBox('Retirer le syllabus de ce cours ?'))return;if(c.syllabus.local)idbDel(c.syllabus.local);if(c.syllabus.assetId&&S.assets){try{await S.assets.delete(c.syllabus.assetId)}catch(e){}}c.syllabus=null;c.sylText='';persist(c.id);renderDrawer()};
+  if($('aiSyl'))$('aiSyl').onclick=()=>analyseSyl(c);
+  // exercices
+  if($('gExos'))$('gExos').onclick=()=>generate(c,'exos',$('gExos'),$('gChap').value);
+  on('[data-xdone]',b=>b.onchange=()=>{const x=c.exercices.find(x=>x.id===b.dataset.xdone);if(x){x.done=b.checked;persist(c.id);renderDrawer()}});
+  on('[data-xdel]',b=>b.onclick=()=>{c.exercices=c.exercices.filter(x=>x.id!==b.dataset.xdel);persist(c.id);renderDrawer()});
+  if($('xForm'))$('xForm').onsubmit=e=>{e.preventDefault();const q=$('xQ').value.trim();if(!q)return;c.exercices.push({id:uid(),kind:ctype(c)!=='theorique'&&$('xK')?.value==='etape'?'etape':'exo',q,rep:$('xR').value.trim(),done:false,chap:''});persist(c.id);renderDrawer()};
+  if($('xClear'))$('xClear').onclick=async()=>{if(!await confirmBox('Effacer tous les exercices de ce cours ?'))return;c.exercices=[];persist(c.id);renderDrawer()};
+  // vidéos
+  on('[data-vgen]',b=>b.onclick=()=>generate(c,'videos',b,+b.dataset.vgen<0?'':c.chapitres[+b.dataset.vgen]?.t||''));
+  on('[data-vplay]',b=>b.onclick=()=>{const v=c.videos.find(v=>v.id===b.dataset.vplay);if(v)playVideo(c,v)});
+  on('[data-vdel]',b=>b.onclick=()=>{c.videos=c.videos.filter(v=>v.id!==b.dataset.vdel);persist(c.id);renderDrawer()});
+  // examens
+  if($('gExam'))$('gExam').onclick=()=>generate(c,'examens',$('gExam'),'');
+  on('[data-exdel]',b=>b.onclick=async()=>{if(!await confirmBox('Supprimer ce sujet ?'))return;c.examens=c.examens.filter(x=>x.id!==b.dataset.exdel);persist(c.id);renderDrawer()});
+  on('[data-excor]',b=>b.onclick=()=>{const box=b.closest('.exam');const show=box.classList.toggle('cor');box.querySelectorAll('.rep').forEach(r=>r.hidden=!show);b.textContent=show?'Masquer les corrigés':'Afficher les corrigés'});
+  on('[data-exchr]',b=>b.onclick=()=>chrono(c,b.dataset.exchr));
+  if(S.chrono)tickChrono();
+}
+function chapOpts(c){return `<option value="">Tout le cours</option>`+c.chapitres.map(x=>`<option value="${esc(x.t)}">${esc(x.t.length>60?x.t.slice(0,58)+'…':x.t)}</option>`).join('')}
+function srcHint(c){return c.syllabus?'':`<p class="muted" style="font-size:14px;margin:8px 0 0">Astuce : dépose le syllabus (onglet Syllabus) pour que le contenu suive exactement ton cours.</p>`}
+function tabInfos(c){
+  return `<div class="panel">
     <div class="f2">
       <div><label for="fCode">Code</label><input id="fCode" data-f="code" value="${esc(c.code)}"></div>
       <div><label for="fEcts">Crédits ECTS</label><input id="fEcts" data-f="ects" type="number" min="0" step="0.5" value="${esc(c.ects)}"></div>
@@ -743,6 +834,8 @@ function renderDrawer(){
     </div>
     <div style="margin-top:12px"><label for="fNom">Intitulé</label><input id="fNom" data-f="nom" value="${esc(c.nom)}"></div>
     <div class="f2" style="margin-top:12px">
+      <div><label for="fLib">Appartenance</label><select id="fLib" data-f="libre"><option value="">Dans mon PAE</option><option value="1" ${c.libre?'selected':''}>Hors PAE · filière libre</option></select></div>
+      <div><label for="fType">Type de cours</label><select id="fType" data-f="type">${Object.entries(CTYPES).map(([k,v])=>`<option value="${k}" ${ctype(c)===k?'selected':''}>${v}</option>`).join('')}</select></div>
       <div><label for="fTit">Titulaire</label><input id="fTit" data-f="titulaire" value="${esc(c.titulaire)}"></div>
       <div><label for="fStat">Statut</label><select id="fStat" data-f="statut">${Object.entries(STATUTS).map(([k,v])=>`<option value="${k}" ${c.statut===k?'selected':''}>${v}</option>`).join('')}</select></div>
     </div>
@@ -753,9 +846,23 @@ function renderDrawer(){
       <div><label>Couleur</label><div style="display:flex;gap:6px;flex-wrap:wrap">${COLORS.map(k=>`<button class="x" data-col="${k}" aria-label="Couleur ${k}" style="background:${k};width:30px;height:30px;min-width:30px;min-height:30px;border-radius:50%;outline:${c.couleur===k?'3px solid var(--ink)':'none'}"></button>`).join('')}</div></div>
     </div>
    </div>
-
+   ${c.libre?`<div class="panel" style="border-color:var(--acc2)"><strong>Cours en filière libre (hors PAE)</strong><p style="margin:6px 0 0">Suivi en ${c.quadri==='Annuel'?'cours d’année (annuel)':esc(c.quadri||'Q1')}. Il garde ses onglets (syllabus, exercices, vidéos, examens) et ses échéances, mais ses crédits et sa note ne comptent pas dans les totaux et la moyenne de ton PAE.</p></div>`:''}
    ${c.rattrapage?`<div class="panel" style="border-color:var(--warn)"><strong style="color:var(--warn)">Session de rattrapage (Q3)</strong><p style="margin:6px 0 0">Note sous 10/20 : ce cours passe en seconde session. L’examen est prévu en août (${augustYear()}). Mets la date exacte dans les échéances dès qu’elle est connue, puis encode ta note de rattrapage.</p></div>`:''}
    <div class="panel">
+    <div class="sec-h"><h2 style="font-size:19px">Échéances</h2></div>
+    <ul class="list">${(c.echeances||[]).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')).map(e=>`<li><div class="date">${pd(e.date)?pd(e.date).getDate():'?'}<small>${pd(e.date)?pd(e.date).toLocaleDateString('fr-BE',{month:'short'}):''}</small></div><div style="flex:1"><strong>${esc(e.titre)}</strong><div class="muted" style="font-size:14px">${esc(TYPES[e.type]||'')}</div></div><button class="x" data-edel="${esc(e.id)}" aria-label="Supprimer">×</button></li>`).join('')}</ul>
+    <form class="addrow" id="eForm"><input id="eT" placeholder="Examen écrit, projet…" aria-label="Titre" required><input id="eD" type="date" aria-label="Date" required style="flex:0 1 160px"><select id="eY" aria-label="Type">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><button class="btn small">Ajouter</button></form>
+   </div>
+   <div class="panel">
+    <label for="fNotes" style="font-size:19px;color:var(--ink);font-family:var(--fd)">Notes personnelles</label>
+    <textarea id="fNotes" data-f="notes" placeholder="Infos du titulaire, conseils, liens, questions à poser…">${esc(c.notes)}</textarea>
+    <p class="muted" style="font-size:14px">Temps d’étude enregistré : ${Math.round((c.minutes||0)/6)/10} h</p>
+   </div>
+   <button class="btn ghost" id="dDel" style="color:var(--bad);border-color:var(--bad)">Supprimer ce cours</button>`;
+}
+function tabSyl(c){
+  const sy=c.syllabus;
+  return `<div class="panel">
     <div class="sec-h"><h2 style="font-size:19px">Syllabus</h2>${sy?`<button class="btn small" id="aiSyl">${S.sample?'Analyser avec Claude':'Analyser le syllabus'}</button>`:''}</div>
     ${sy?`<p style="margin:0 0 10px"><strong>${esc(sy.name)}</strong> <span class="muted">${sy.size?Math.round(sy.size/1024)+' Ko':''}</span></p>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost small" id="sylOpen">Ouvrir le PDF</button><label class="btn ghost small" style="margin:0;color:var(--ink);font-size:14px;display:inline-flex;align-items:center">Remplacer<input type="file" id="sylFile" accept="application/pdf,.pdf" hidden></label><button class="btn ghost small" id="sylDel">Retirer</button></div>`
@@ -763,49 +870,185 @@ function renderDrawer(){
     <p class="muted" id="sylStatus" style="font-size:14px;margin:8px 0 0"></p>
     ${c.analyse?`<div class="ai" style="margin-top:10px">${esc(c.analyse)}</div>`:''}
    </div>
-
    <div class="panel">
     <div class="sec-h"><h2 style="font-size:19px">Chapitres et matière</h2><span class="muted">${c.chapitres.filter(x=>x.done).length}/${c.chapitres.length}</span></div>
-    ${c.chapitres.map((x,i)=>`<div class="chk ${x.done?'done':''}"><input type="checkbox" id="ch${i}" data-ch="${i}" ${x.done?'checked':''}><span><label for="ch${i}" style="display:inline;color:inherit;font-weight:400;font-size:16px">${esc(x.t)}</label></span><button class="x" data-chdel="${i}" aria-label="Supprimer">×</button></div>`).join('')||'<p class="muted" style="margin:0">Ajoute les chapitres du cours, ou laisse Claude les lire dans le syllabus.</p>'}
+    ${c.chapitres.map((x,i)=>`<div class="chk ${x.done?'done':''}"><input type="checkbox" id="ch${i}" data-ch="${i}" ${x.done?'checked':''}><span><label for="ch${i}" style="display:inline;color:inherit;font-weight:400;font-size:16px">${esc(x.t)}</label></span><button class="x" data-chdel="${i}" aria-label="Supprimer">×</button></div>`).join('')||'<p class="muted" style="margin:0">Ajoute les chapitres du cours, ou laisse l’analyse les lire dans le syllabus.</p>'}
     <form class="addrow" id="chForm"><input id="chNew" placeholder="Nouveau chapitre" aria-label="Nouveau chapitre"><button class="btn small">Ajouter</button></form>
-   </div>
-
-   <div class="panel">
-    <div class="sec-h"><h2 style="font-size:19px">Échéances</h2></div>
-    <ul class="list">${(c.echeances||[]).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')).map(e=>`<li><div class="date">${pd(e.date)?pd(e.date).getDate():'?'}<small>${pd(e.date)?pd(e.date).toLocaleDateString('fr-BE',{month:'short'}):''}</small></div><div style="flex:1"><strong>${esc(e.titre)}</strong><div class="muted" style="font-size:14px">${esc(TYPES[e.type]||'')}</div></div><button class="x" data-edel="${esc(e.id)}" aria-label="Supprimer">×</button></li>`).join('')}</ul>
-    <form class="addrow" id="eForm"><input id="eT" placeholder="Examen écrit, projet…" aria-label="Titre" required><input id="eD" type="date" aria-label="Date" required style="flex:0 1 160px"><select id="eY" aria-label="Type">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><button class="btn small">Ajouter</button></form>
-   </div>
-
-   <div class="panel">
-    <label for="fNotes" style="font-size:19px;color:var(--ink);font-family:var(--fd)">Notes personnelles</label>
-    <textarea id="fNotes" data-f="notes" placeholder="Infos du titulaire, conseils, liens, questions à poser…">${esc(c.notes)}</textarea>
-    <p class="muted" style="font-size:14px">Temps d’étude enregistré : ${Math.round((c.minutes||0)/6)/10} h</p>
-   </div>
-   <button class="btn ghost" id="dDel" style="color:var(--bad);border-color:var(--bad)">Supprimer ce cours</button>
-  </div>`;
-  $('dClose').onclick=closeDrawer;
-  dr.querySelectorAll('[data-f]').forEach(i=>i.addEventListener(i.tagName==='SELECT'?'change':'input',()=>{
-    const f=i.dataset.f;let v=i.value;
-    if(['ects','note','cible','noteQ3'].includes(f))v=v===''?null:num(v);
-    c[f]=v;
-    if(['ects','note','cible','noteQ3'].includes(f)&&v==null)c[f]=null;
-    if(f==='note'||f==='noteQ3'){const was=!!c.rattrapage;syncRattrapage(c);persist(c.id);if(was!==!!c.rattrapage)renderDrawer();else $('fStat').value=c.statut;return}
-    persist(c.id);
-    if(f==='nom'||f==='code'){dr.querySelector('.dhead h2').textContent=c.nom;dr.querySelector('.dhead div div').textContent=c.code||'Cours'}
-  }));
-  dr.querySelectorAll('[data-col]').forEach(b=>b.onclick=()=>{c.couleur=b.dataset.col;persist(c.id);renderDrawer()});
-  dr.querySelectorAll('[data-ch]').forEach(b=>b.onchange=()=>{c.chapitres[b.dataset.ch].done=b.checked;persist(c.id);renderDrawer()});
-  dr.querySelectorAll('[data-chdel]').forEach(b=>b.onclick=()=>{c.chapitres.splice(+b.dataset.chdel,1);persist(c.id);renderDrawer()});
-  dr.querySelectorAll('[data-edel]').forEach(b=>b.onclick=()=>{c.echeances=c.echeances.filter(e=>e.id!==b.dataset.edel);persist(c.id);renderDrawer()});
-  $('chForm').onsubmit=e=>{e.preventDefault();const t=$('chNew').value.trim();if(!t)return;c.chapitres.push({t,done:false});persist(c.id);renderDrawer();$('chNew').focus()};
-  $('eForm').onsubmit=e=>{e.preventDefault();const t=$('eT').value.trim(),d=$('eD').value;if(!t||!d)return;c.echeances.push({id:uid(),titre:t,date:d,type:$('eY').value});persist(c.id);renderDrawer()};
-  $('dDel').onclick=async()=>{if(!await confirmBox(`Supprimer « ${c.nom} » et tout son contenu ?`))return;if(c.syllabus?.local)idbDel(c.syllabus.local);delete S.courses[c.id];remove(c.id);closeDrawer()};
-  const f=$('sylFile');if(f)f.onchange=()=>f.files[0]&&uploadSyl(c,f.files[0]);
-  const dz=$('sylDrop');if(dz)dropZone(dz,file=>uploadSyl(c,file));
-  if($('sylOpen'))$('sylOpen').onclick=()=>openSyl(c);
-  if($('sylDel'))$('sylDel').onclick=async()=>{if(!await confirmBox('Retirer le syllabus de ce cours ?'))return;if(c.syllabus.local)idbDel(c.syllabus.local);if(c.syllabus.assetId&&S.assets){try{await S.assets.delete(c.syllabus.assetId)}catch(e){}}c.syllabus=null;persist(c.id);renderDrawer()};
-  if($('aiSyl'))$('aiSyl').onclick=()=>analyseSyl(c);
+   </div>`;
 }
+function qaItem(x){return `<div class="qa ${x.done?'done':''}"><div style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-xdone="${esc(x.id)}" ${x.done?'checked':''} aria-label="Fait" class="cb"><div class="q">${esc(x.q)}</div><button class="x" data-xdel="${esc(x.id)}" aria-label="Supprimer">×</button></div>${x.rep?`<details><summary>${x.kind==='etape'?'Livrable et conseils':'Voir la réponse'}</summary><div class="rep">${esc(x.rep)}</div></details>`:''}${x.chap?`<span class="tag">${esc(x.chap)}</span>`:''}</div>`}
+function tabExos(c){
+  const t=ctype(c),pr=t!=='theorique',E=c.exercices.filter(x=>x.kind==='etape'),X=c.exercices.filter(x=>x.kind!=='etape');
+  return `<div class="panel">
+    <div class="sec-h"><h2 style="font-size:19px">${pr?'Projet et exercices':'Exercices'}</h2><span class="muted">${c.exercices.filter(x=>x.done).length}/${c.exercices.length} faits</span></div>
+    <p style="margin:0 0 10px">${pr?'Cours '+(t==='pratique'?'pratique':'mixte')+' : je propose les étapes du projet avec leurs livrables, puis des exercices pour appliquer la matière.':'Des exercices avec corrigé pour t’entraîner, chapitre par chapitre.'}</p>
+    <div class="addrow"><select id="gChap" aria-label="Chapitre" style="flex:1 1 200px">${chapOpts(c)}</select><button class="btn small" id="gExos">${S.sample?'Générer avec Claude':'Générer'}</button></div>
+    ${srcHint(c)}
+   </div>
+   ${pr&&E.length?`<div class="panel"><div class="sec-h"><h2 style="font-size:19px">Étapes du projet</h2></div><div class="qlist">${E.map(qaItem).join('')}</div></div>`:''}
+   <div class="panel"><div class="sec-h"><h2 style="font-size:19px">${pr?'Exercices':'Mes exercices'}</h2>${c.exercices.length?'<button class="btn ghost small" id="xClear">Tout effacer</button>':''}</div>
+    <div class="qlist">${X.map(qaItem).join('')||'<p class="muted" style="margin:0">Aucun exercice pour l’instant. Génère-les ci-dessus ou ajoute les tiens.</p>'}</div>
+    <form id="xForm" style="display:grid;gap:8px;margin-top:14px"><label for="xQ" style="margin:0">Ajouter mon exercice</label><textarea id="xQ" rows="2" placeholder="Énoncé (par ex. un exercice vu au TP)"></textarea><input id="xR" placeholder="Réponse ou corrigé (facultatif)" aria-label="Réponse"><div class="addrow" style="margin:0">${pr?`<select id="xK" aria-label="Catégorie"><option value="exo">Exercice</option><option value="etape">Étape du projet</option></select>`:''}<button class="btn small">Ajouter</button></div></form>
+   </div>`;
+}
+function tabVideos(c){
+  const row=(h,i)=>{const v=c.videos.find(v=>v.chap===h);return `<li><div style="flex:1 1 180px"><strong>${esc(h||'Tout le cours')}</strong>${v?`<div class="muted" style="font-size:14px">${v.scenes.length} scènes · environ ${Math.max(1,Math.round(v.scenes.reduce((s,x)=>s+String(x.texte).split(/\s+/).length,0)/150))} min</div>`:''}</div><span class="vbtns">${v?`<button class="btn small" data-vplay="${esc(v.id)}">▶ Regarder</button><button class="btn ghost small" data-vgen="${i}">Refaire</button>`:`<button class="btn small" data-vgen="${i}">Créer la vidéo</button>`}<a class="btn ghost small" href="https://www.youtube.com/results?search_query=${encodeURIComponent((h||'')+' '+c.nom)}" target="_blank" rel="noopener" aria-label="Chercher sur YouTube : ${esc(h||c.nom)}">YouTube</a></span></li>`};
+  return `<div class="panel">
+    <div class="sec-h"><h2 style="font-size:19px">Vidéos explicatives</h2></div>
+    <p style="margin:0">Pour chaque chapitre, une vidéo animée et commentée à voix haute, écrite à partir de ton syllabus. Le bouton YouTube cherche aussi des vidéos existantes sur le sujet.</p>
+    ${srcHint(c)}
+   </div>
+   <div class="panel"><ul class="list vlist">${row('',-1)}${c.chapitres.map((x,i)=>row(x.t,i)).join('')}</ul>
+   ${c.chapitres.length?'':'<p class="muted" style="margin:8px 0 0">Ajoute les chapitres (onglet Syllabus) pour avoir une vidéo par chapitre.</p>'}</div>`;
+}
+function tabExams(c){
+  const t=ctype(c),pr=t!=='theorique';
+  return `<div class="panel">
+    <div class="sec-h"><h2 style="font-size:19px">Sujets d’examen</h2></div>
+    <p style="margin:0 0 10px">${t==='pratique'?'Cours pratique : questions de défense du projet, avec ce que le jury attend, et une grille d’évaluation.':t==='mixte'?'Cours mixte : questions de théorie et questions de défense du projet, avec barème.':'Examens blancs avec barème sur 20 et corrigés, pour te mettre en condition.'}${c.analyse?' Ils tiennent compte des modalités d’évaluation du syllabus.':''}</p>
+    <button class="btn small" id="gExam">${S.sample?'Générer un sujet avec Claude':'Générer un sujet'}</button>
+    ${srcHint(c)}
+   </div>
+   ${c.examens.map(ex=>`<div class="panel exam"><div class="sec-h"><h2 style="font-size:18px">${esc(ex.titre)}</h2><button class="x" data-exdel="${esc(ex.id)}" aria-label="Supprimer ce sujet">×</button></div>
+    <p class="muted" style="font-size:14px;margin:-6px 0 10px">${ex.questions.length} questions${ex.duree?' · '+ex.duree+' min':''} · créé le ${new Date(ex.created).toLocaleDateString('fr-BE')}</p>
+    <ol class="eq">${ex.questions.map(q=>`<li><div class="q">${esc(q.q)}${q.pts?` <span class="pill ty">${esc(q.pts)} pt${q.pts>1?'s':''}</span>`:''}</div>${q.rep?`<div class="rep" hidden>${esc(q.rep)}</div>`:''}</li>`).join('')}</ol>
+    ${ex.criteres?.length?`<h3 style="font-size:16px;margin:12px 0 6px">Grille d’évaluation</h3><table><tbody>${ex.criteres.map(k=>`<tr><td>${esc(k.c)}</td><td style="text-align:right;white-space:nowrap">${esc(k.pts)} pts</td></tr>`).join('')}</tbody></table>`:''}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px"><button class="btn ghost small" data-excor="${esc(ex.id)}">Afficher les corrigés</button>${ex.duree?`<button class="btn ghost small" data-exchr="${esc(ex.id)}">${S.chrono?.id===ex.id?'Arrêter le chrono':'Lancer le chrono'}</button><strong class="chr" data-chr="${esc(ex.id)}" aria-live="off"></strong>`:''}</div>
+   </div>`).join('')}`;
+}
+function chrono(c,id){
+  if(S.chrono){clearInterval(S.chrono.iv);const same=S.chrono.id===id;S.chrono=null;if(same){renderDrawer();return}}
+  const ex=c.examens.find(x=>x.id===id);if(!ex)return;
+  S.chrono={id,end:Date.now()+ex.duree*60000,iv:setInterval(tickChrono,1000)};renderDrawer();
+}
+function tickChrono(){const k=S.chrono;if(!k)return;const el=document.querySelector(`[data-chr="${CSS.escape(k.id)}"]`);let s=Math.round((k.end-Date.now())/1000);
+  if(s<=0){clearInterval(k.iv);S.chrono=null;toast('Temps écoulé ! Pose ton stylo et compare avec les corrigés.');if(el)el.textContent='Terminé';return}
+  if(el){const h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60;el.textContent=(h?h+' h ':'')+String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')}}
+
+/* ---------- génération : exercices, vidéos, examens ---------- */
+const STOP=new Set('dans pour avec sans sous entre leurs cette celui celle ceux elles avoir etre sont etait seront peut plus moins tres tout tous toute toutes ainsi comme aussi donc alors apres avant depuis pendant lorsque chaque autre autres notre votre leur meme cours chapitre chapitres partie parties etudiant etudiants permettre permet objectif objectifs notion notions quelques plusieurs entre selon notamment egalement certains certaines afin seront doivent sera faire cadre niveau ensemble premier premiere second seconde total heures page pages'.split(' '));
+const norm=w=>String(w).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const words=t=>(String(t||'').match(/[A-Za-zÀ-ÖØ-öø-ÿ]{5,}/g)||[]).map(w=>w.toLowerCase()).filter(w=>!STOP.has(norm(w)));
+function sentences(txt){return String(txt||'').replace(/\s+/g,' ').split(/(?<=[.!?;])\s+(?=[A-ZÀ-Ý0-9«])/).map(s=>s.trim()).filter(s=>s.length>=40&&s.length<=320&&(s.match(/[a-zà-ÿ]/g)||[]).length>s.length*.5)}
+function relevant(txt,topic,n){const K=new Set(words(topic).map(w=>norm(w).slice(0,6)));if(!K.size)return[];
+  const S2=sentences(txt).map((s,i)=>({s,i,sc:new Set(words(s).map(w=>norm(w).slice(0,6)).filter(w=>K.has(w))).size})).filter(x=>x.sc>0);
+  return S2.sort((a,b)=>b.sc-a.sc||a.i-b.i).slice(0,n).sort((a,b)=>a.i-b.i).map(x=>x.s)}
+function topKw(t,n){const f={};for(const w of words(t))f[w]=(f[w]||0)+1;return Object.entries(f).sort((a,b)=>b[1]-a[1]).slice(0,n).map(x=>x[0])}
+function cloze(rel){for(const s of rel){const w=(s.match(/[A-Za-zÀ-ÖØ-öø-ÿ]{8,}/g)||[]).filter(x=>!STOP.has(norm(x))).sort((a,b)=>b.length-a.length)[0];if(w)return{q:s.replace(w,'________'),rep:w+'\n\n'+s}}return null}
+function distribute(n,tot){const b=Math.floor(tot/n),r=tot-b*n;return Array.from({length:n},(_,i)=>b+(i<r?1:0))}
+function chapList(c,chap){const a=chap?[chap]:c.chapitres.map(x=>x.t);return a.length?a:[c.nom]}
+const LOCAL={
+  exos(c,txt,chap){const chs=chapList(c,chap).slice(0,6),t=ctype(c),out=[];
+    if(t!=='theorique'&&!c.exercices.some(x=>x.kind==='etape')){
+      const st=[['Cadrer le projet','Rédige une page : objectif, public visé, contraintes, livrables et critères de réussite. Fais-la valider par le titulaire.'],['Planifier','Découpe le travail en tâches datées et ajoute les remises dans l’onglet Infos (Échéances).'],
+        ...chs.slice(0,3).map(h=>['Appliquer « '+h+' »','Repère ce que ce chapitre demande dans ton projet et réalise la partie correspondante. Garde une trace (captures, brouillons) pour le rapport.']),
+        ['Tester et valider','Vérifie chaque exigence de l’énoncé, note les problèmes rencontrés et la façon dont tu les as corrigés.'],['Rapport et défense','Rédige le rapport (contexte, démarche, résultats, limites) et prépare une présentation de 10 minutes.']];
+      st.forEach(([a,b],i)=>out.push({kind:'etape',q:`Étape ${i+1} : ${a}`,rep:b}))}
+    for(const h of chs){const rel=relevant(txt,h,4);
+      out.push({kind:'exo',q:`Explique avec tes mots ce que couvre « ${h} » et donne un exemple concret.`,rep:rel.length?'Éléments du syllabus à retrouver dans ta réponse :\n• '+rel.slice(0,3).join('\n• '):'Compare ta réponse avec tes notes et le syllabus de ce chapitre.'});
+      const cz=cloze(rel.slice(1).concat(rel.slice(0,1)));if(cz)out.push({kind:'exo',q:'Complète la phrase :\n'+cz.q,rep:cz.rep});
+      const k=topKw(rel.join(' '),1)[0];if(k)out.push({kind:'exo',q:`Définis « ${k} » et explique son rôle dans « ${h} ».`,rep:rel.find(s=>s.toLowerCase().includes(k))||rel[0]});
+    }
+    if(!chap&&chs.length>1)out.push({kind:'exo',q:`Fais une carte mentale qui relie : ${chs.slice(0,4).map(x=>'« '+x+' »').join(', ')}.`,rep:'Chaque lien doit être justifié par une phrase. Compare avec le plan du syllabus.'});
+    return{exercices:out}},
+  videos(c,txt,chap){const h=chap||c.nom,rel=relevant(txt,chap||[c.nom,...c.chapitres.map(x=>x.t)].join(' '),8);
+    const sc=[{titre:h,texte:`Dans cette vidéo, on fait le tour de « ${h} »${chap?', un chapitre du cours '+c.nom:''}. Écoute chaque idée, puis essaie de la redire avec tes mots.`,points:topKw(h,3)}];
+    for(let i=0;i<rel.length&&sc.length<6;i+=2){const tx=rel.slice(i,i+2).join(' ');sc.push({titre:'Idée '+sc.length,texte:tx,points:topKw(tx,3)})}
+    if(sc.length===1)sc.push({titre:'Ce qu’il faut savoir',texte:c.syllabus?'Le syllabus donne peu de détails sur ce point. Complète tes notes, puis refais la vidéo.':'Dépose le syllabus de ce cours dans l’onglet Syllabus, puis refais la vidéo : elle reprendra alors le contenu exact du cours.',points:[]});
+    const kw=[...new Set(sc.flatMap(s=>s.points||[]))].slice(0,6);
+    sc.push({titre:'À retenir',texte:`Les mots-clés à retenir : ${kw.join(', ')||h}. Ensuite, teste-toi dans l’onglet Exercices.`,points:[]});
+    return{titre:h,scenes:sc}},
+  examens(c,txt){const t=ctype(c),sh=chapList(c,'').slice().sort(()=>Math.random()-.5),Q=[];
+    if(t!=='pratique'){const n=Math.min(t==='mixte'?4:6,sh.length*3);for(let i=0;i<n;i++){const h=sh[i%sh.length],rel=relevant(txt,h,3),k=(i+Math.floor(i/sh.length))%3;
+      if(k===0)Q.push({q:`Question de cours : expose de manière structurée « ${h} ».`,rep:rel.length?'Éléments attendus (syllabus) :\n• '+rel.join('\n• '):'Plan attendu : définition, notions clés, exemple, conclusion.'});
+      else if(k===1){const cz=cloze(rel.slice(1).concat(rel.slice(0,1)));Q.push(cz?{q:'Complète et explique :\n'+cz.q,rep:cz.rep}:{q:`Définis les notions principales de « ${h} » et illustre-les.`,rep:'Attendu : une définition précise pour chaque notion et un exemple.'})}
+      else Q.push({q:`Application : décris une situation concrète où « ${h} » intervient et analyse-la.`,rep:'Attendu : la situation, la notion utilisée, le raisonnement étape par étape et une conclusion.'})}
+      if(t==='theorique'&&sh.length>1)Q.push({q:`Synthèse : compare « ${sh[0]} » et « ${sh[1]} » (points communs et différences).`,rep:'Attendu : au moins deux points communs et deux différences, justifiés.'})}
+    if(t!=='theorique'){const D=[['Présente ton projet en deux minutes : objectif, contexte et résultat.','Clarté, objectif précis, résultat montré.'],['Quels choix (méthode, outils, conception) as-tu faits, et pourquoi ?','Justification par rapport aux contraintes et aux autres options.'],...sh.filter(h=>h!==c.nom).slice(0,2).map(h=>[`Comment as-tu appliqué « ${h} » dans ton projet ?`,'Lien clair entre la théorie du chapitre et une partie concrète du projet.']),['Quelle difficulté principale as-tu rencontrée et comment l’as-tu résolue ?','Un problème réel, la démarche, la leçon tirée.'],['Comment as-tu vérifié que ton travail répond à la demande ?','Tests, critères mesurables, retours obtenus.'],['Que ferais-tu autrement avec plus de temps ?','Recul critique et pistes concrètes.']];
+      D.slice(0,t==='mixte'?3:7).forEach(([q,r])=>Q.push({q:'Défense : '+q,rep:r}))}
+    const p=distribute(Q.length,20);Q.forEach((x,i)=>x.pts=p[i]);
+    return{titre:`${t==='pratique'?'Défense de projet blanche':'Examen blanc'} – ${c.nom}`,duree:t==='pratique'?20:t==='mixte'?90:120,questions:Q,
+      criteres:t==='theorique'?[]:[{c:'Qualité du travail réalisé',pts:8},{c:'Démarche et justification des choix',pts:4},{c:'Rapport écrit',pts:4},{c:'Présentation et réponses aux questions',pts:4}]}}
+};
+function ctxPrompt(c,txt,chap){return `Tu aides un étudiant universitaire belge à préparer ses examens. Cours « ${c.nom} »${c.code?' ('+c.code+')':''}, ${c.ects||'?'} ECTS, type : ${CTYPES[ctype(c)]}.
+${c.chapitres.length?'Chapitres : '+c.chapitres.map(x=>x.t).join(' | ')+'.':''}${chap?'\nChapitre ciblé : « '+chap+' ».':''}${c.analyse?'\nCe que l’on sait du cours :\n'+c.analyse.slice(0,1500):''}
+${txt?'Texte du syllabus :\n"""'+txt.slice(0,16000)+'"""':'(Pas de syllabus disponible : base-toi sur l’intitulé et les chapitres, sans inventer de détails précis.)'}
+`}
+const PROMPTS={
+  exos:(c,txt,chap)=>ctxPrompt(c,txt,chap)+`Propose ${ctype(c)==='pratique'?(c.exercices.some(x=>x.kind==='etape')?'5 exercices pratiques (mises en situation liées au projet)':'d’abord 5 à 6 étapes de projet (kind "etape" : consigne précise dans q, livrable attendu et conseils dans rep), puis 3 exercices pratiques'):ctype(c)==='mixte'?(c.exercices.some(x=>x.kind==='etape')?'6 exercices variés':'3 étapes de projet (kind "etape"), puis 5 exercices variés'):'6 exercices variés : compréhension, application, un calcul ou un cas pratique si la matière s’y prête, et un QCM (options a) b) c) d) dans la question)'}, chacun avec un corrigé détaillé.
+Réponds UNIQUEMENT en JSON : {"exercices":[{"kind":"exo" ou "etape","q":"énoncé","rep":"corrigé"}]}`,
+  videos:(c,txt,chap)=>ctxPrompt(c,txt,chap)+`Écris le script d’une courte vidéo explicative en français sur ${chap?'le chapitre « '+chap+' »':'l’ensemble du cours'}, pour réviser. 5 à 7 scènes. Chaque scène : "titre" (6 mots maximum), "texte" lu à voix haute (2 à 4 phrases claires, 70 mots maximum, sans markdown ni symboles), "points" (2 ou 3 mots-clés). La première scène introduit le sujet, la dernière s’appelle « À retenir ». Reste fidèle au syllabus.
+Réponds UNIQUEMENT en JSON : {"titre":"…","scenes":[{"titre":"…","texte":"…","points":["…"]}]}`,
+  examens:(c,txt)=>ctxPrompt(c,txt,'')+`Prépare un sujet d’examen blanc réaliste, conforme aux modalités d’évaluation si elles sont connues. ${ctype(c)==='pratique'?'Cours pratique : 6 à 8 questions de défense orale du projet (dans rep, ce que le jury attend) et une grille "criteres" de 4 à 6 critères dont le total fait 20 points.':ctype(c)==='mixte'?'Cours mixte : 4 questions théoriques puis 3 questions de défense du projet ; plus une grille "criteres" pour le projet (total 20).':'6 à 8 questions : questions de cours, définitions, un exercice d’application, une question de synthèse. "criteres" vide.'} Le barème des questions fait 20 points au total. Dans rep, donne le corrigé ou les éléments attendus.
+Réponds UNIQUEMENT en JSON : {"titre":"…","duree":minutes,"questions":[{"q":"…","pts":nombre,"rep":"…"}],"criteres":[{"c":"…","pts":nombre}]}`
+};
+const str=(v,n)=>String(v??'').slice(0,n);
+const APPLY={
+  exos(c,r,chap){const a=(Array.isArray(r?.exercices)?r.exercices:[]).filter(x=>x&&x.q).slice(0,14).map(x=>({id:uid(),kind:x.kind==='etape'?'etape':'exo',q:str(x.q,1500),rep:str(x.rep,3000),done:false,chap:chap||''}));
+    if(!a.length)throw new Error('Rien n’a pu être généré. Réessaie.');c.exercices.push(...a);return a.length+' exercices ajoutés'},
+  videos(c,r,chap){const sc=(Array.isArray(r?.scenes)?r.scenes:[]).filter(s=>s&&s.texte).slice(0,10).map(s=>({titre:str(s.titre,80),texte:str(s.texte,700),points:(Array.isArray(s.points)?s.points:[]).slice(0,4).map(p=>str(p,40))}));
+    if(!sc.length)throw new Error('Rien n’a pu être généré. Réessaie.');c.videos=c.videos.filter(v=>v.chap!==(chap||''));const v={id:uid(),chap:chap||'',titre:str(r.titre||chap||c.nom,150),scenes:sc,created:Date.now()};c.videos.push(v);return v},
+  examens(c,r){const q=(Array.isArray(r?.questions)?r.questions:[]).filter(x=>x&&x.q).slice(0,15).map(x=>({q:str(x.q,1500),pts:num(x.pts)??null,rep:str(x.rep,3000)}));
+    if(!q.length)throw new Error('Rien n’a pu être généré. Réessaie.');
+    c.examens.unshift({id:uid(),titre:str(r.titre||'Examen blanc – '+c.nom,150),duree:Math.min(480,Math.max(0,Math.round(num(r.duree)||0)))||null,created:Date.now(),questions:q,criteres:(Array.isArray(r.criteres)?r.criteres:[]).filter(k=>k&&k.c).slice(0,8).map(k=>({c:str(k.c,200),pts:num(k.pts)??''}))});return 'Sujet prêt'}
+};
+async function sylText(c){
+  if(c.sylText)return c.sylText;if(!c.syllabus)return '';
+  try{const t=(await pdfText(await getSylBlob(c))).slice(0,40000);if(t.trim().length>=50){c.sylText=t;persist(c.id)}}catch(e){}
+  return c.sylText||'';
+}
+async function generate(c,kind,btn,chap){
+  const old=btn.textContent;btn.disabled=true;btn.textContent='Lecture du syllabus…';
+  try{
+    const txt=await sylText(c);let r=null;
+    if(S.sample){btn.textContent='Claude prépare…';r=await S.sample.json(PROMPTS[kind](c,txt,chap),{modelTier:'default'}).catch(e=>{if(e?.code==='not_granted'||e?.code==='capability_disabled')return null;throw e})}
+    if(!r)r=LOCAL[kind](c,txt,chap);
+    const res=APPLY[kind](c,r,chap);persist(c.id);
+    if(S.open===c.id)renderDrawer();
+    if(kind==='videos')playVideo(c,res);else toast(res);
+  }catch(e){toast(e?.code==='rate_limited'?'Claude est très sollicité, réessaie dans un moment.':(e?.message||'La génération a échoué.'));if(btn.isConnected){btn.disabled=false;btn.textContent=old}}
+}
+
+/* ---------- lecteur vidéo (diaporama animé et commenté) ---------- */
+const P={v:null,i:0,tok:0,playing:false,voice:true};
+function playVideo(c,v){
+  let el=$('vplayer');
+  if(!el){el=document.createElement('div');el.id='vplayer';el.className='vp';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Vidéo explicative');
+    el.innerHTML=`<div class="box"><div class="stage"><div class="vtop"><span id="vpCourse"></span><span id="vpCount"></span></div><div class="scene" id="vpScene"></div></div><div class="bar"><i id="vpBar"></i></div>
+    <div class="ctl"><button class="btn ghost small" id="vpPrev" aria-label="Scène précédente">⏮</button><button class="btn small" id="vpPlay">⏸ Pause</button><button class="btn ghost small" id="vpNext" aria-label="Scène suivante">⏭</button><button class="btn ghost small" id="vpVoice" aria-pressed="true">🔊 Voix</button><span style="flex:1"></span><button class="btn ghost small" id="vpClose">Fermer</button></div></div>`;
+    document.body.appendChild(el);
+    $('vpPrev').onclick=()=>goScene(P.i-1);$('vpNext').onclick=()=>goScene(P.i+1);
+    $('vpPlay').onclick=()=>{if(P.playing){P.playing=false;hush();P.tok++;updCtl()}else{P.playing=true;if(P.i>=P.v.scenes.length-1&&P.done)P.i=0;goScene(P.i)}};
+    $('vpVoice').onclick=()=>{P.voice=!P.voice;$('vpVoice').setAttribute('aria-pressed',P.voice);$('vpVoice').textContent=P.voice?'🔊 Voix':'🔇 Muet';if(P.playing)goScene(P.i)};
+    $('vpClose').onclick=closeVideo;
+    el.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();closeVideo()}else if(e.key==='ArrowRight')goScene(P.i+1);else if(e.key==='ArrowLeft')goScene(P.i-1)});
+  }
+  P.v=v;P.i=0;P.playing=true;P.done=false;$('vpCourse').textContent=c.nom+(v.chap?' · '+v.chap:'');
+  el.classList.add('on');$('vpPlay').focus();goScene(0);
+}
+function hush(){try{S.tts?.stop()}catch(e){}try{speechSynthesis?.cancel()}catch(e){}}
+function closeVideo(){P.tok++;P.playing=false;hush();$('vplayer')?.classList.remove('on');$('drawer').querySelector('[data-vplay]')?.focus()}
+function updCtl(){$('vpPlay').textContent=P.playing?'⏸ Pause':'▶ Lecture'}
+function goScene(i){
+  const sc=P.v.scenes;if(i<0)i=0;if(i>=sc.length){P.playing=false;P.done=true;P.i=sc.length-1;updCtl();return}
+  P.i=i;const s=sc[i],tok=++P.tok;hush();
+  const box=$('vpScene');box.innerHTML=`<h3></h3><p></p><div class="kw"></div>`;box.querySelector('h3').textContent=s.titre;box.querySelector('p').textContent=s.texte;
+  const kw=box.querySelector('.kw');for(const p of (s.points||[])){const t=document.createElement('span');t.textContent=p;kw.appendChild(t)}
+  box.style.animation='none';box.offsetWidth;box.style.animation='';
+  $('vpCount').textContent=`Scène ${i+1} / ${sc.length}`;$('vpBar').style.width=((i+1)/sc.length*100)+'%';updCtl();
+  if(!P.playing)return;
+  say((s.titre?s.titre+'. ':'')+s.texte,tok).then(()=>{if(tok===P.tok&&P.playing)setTimeout(()=>{if(tok===P.tok&&P.playing)goScene(i+1)},700)});
+}
+function say(text,tok){
+  const est=Math.max(4000,text.split(/\s+/).length*400);
+  return new Promise(res=>{
+    if(!P.voice)return setTimeout(res,est);
+    if(S.tts){S.tts.speak(text.slice(0,2000),{language:'fr'}).then(res,e=>{if(tok!==P.tok)return;if(e?.code==='not_granted')S.tts=null;if(/stop/.test(e?.code||'')){P.playing=false;updCtl();return}setTimeout(res,est)});return}
+    if(window.speechSynthesis&&window.SpeechSynthesisUtterance){const u=new SpeechSynthesisUtterance(text);u.lang='fr-FR';const vo=speechSynthesis.getVoices().find(v=>/^fr/i.test(v.lang));if(vo)u.voice=vo;let ok=false;const done=()=>{if(!ok){ok=true;res()}};u.onend=done;u.onerror=()=>setTimeout(done,est);speechSynthesis.speak(u);setTimeout(done,est*2+4000);return}
+    setTimeout(res,est);
+  });
+}
+
 function dropZone(el,cb){el.addEventListener('dragover',e=>{e.preventDefault();el.classList.add('over')});el.addEventListener('dragleave',()=>el.classList.remove('over'));el.addEventListener('drop',e=>{e.preventDefault();el.classList.remove('over');const f=e.dataTransfer.files[0];if(f)cb(f)})}
 
 /* ---------- syllabus ---------- */
@@ -816,7 +1059,7 @@ async function uploadSyl(c,file){
     fileCache[c.id]=file;
     if(S.assets){const r=await S.assets.upload(file);c.syllabus={assetId:r.id,url:r.url,name:file.name,size:r.sizeBytes||file.size}}
     else{const k='s-'+c.id;await idbPut(k,file);c.syllabus={local:k,name:file.name,size:file.size}}
-    persist(c.id);renderDrawer();toast('Syllabus déposé');
+    c.sylText='';persist(c.id);renderDrawer();toast('Syllabus déposé');
     if(S.sample&&!c.chapitres.length)$('sylStatus').textContent='Astuce : « Analyser avec Claude » remplit les chapitres et les échéances.';
   }catch(e){if(st)st.textContent=e?.message||'Le dépôt a échoué.'}
 }
@@ -871,7 +1114,7 @@ function analyseLocal(txt){
 async function analyseSyl(c){
   const st=$('sylStatus'),b=$('aiSyl');b.disabled=true;st.textContent='Lecture du PDF…';
   try{
-    const blob=await getSylBlob(c);const txt=(await pdfText(blob)).slice(0,40000);
+    const blob=await getSylBlob(c);const txt=(await pdfText(blob)).slice(0,40000);c.sylText=txt;
     if(txt.trim().length<50)throw new Error('Le PDF ne contient pas de texte lisible (document scanné ?).');
     let r=null;
     if(!S.sample){st.textContent='Lecture du syllabus…';r=analyseLocal(txt)}
