@@ -43,11 +43,12 @@ Pour le paiement, ajoute plus tard le secret `REVOLUT_SECRET_KEY` et la variable
 
 1. Envoie la **Project URL** et la **clé anon** (étape 1.3) pour qu'elles soient ajoutées dans `CLOUD`. Le site et les paquets sont ensuite mis à jour.
 2. Ouvre l'appli, puis crée ton compte et confirme ton adresse e-mail.
-3. Dans Supabase, *SQL Editor*, rends ton compte administrateur (remplace l'adresse par la tienne) :
+3. Dans Supabase, *SQL Editor*, choisis le **mot de passe administrateur** (8 caractères minimum, différent de celui de ton compte) :
    ```sql
-   update public.profiles set role = 'admin' where email = 'ton.adresse@exemple.be';
+   select public.set_admin_code('ton mot de passe administrateur');
    ```
-4. Pour ouvrir l'administration, va sur l'écran de connexion et clique sur le **point final** de la phrase « Connecte-toi pour retrouver ton parcours. ». Le titre devient « Administration ». Connecte-toi avec ton compte, puis clique sur *Installer le paiement Revolut* : Revolut signalera alors chaque paiement à l'appli.
+   Il n'est jamais stocké en clair, seulement son empreinte. Pour le changer, relance la même ligne.
+4. Pour ouvrir l'administration, va sur l'écran de connexion et clique sur le **point final** de la phrase « Connecte-toi pour retrouver ton parcours. ». Le titre devient « Administration » et un champ *Mot de passe administrateur* apparaît. Connecte-toi avec ton compte et ce mot de passe : ton compte devient administrateur. Ensuite, clique sur *Installer le paiement Revolut* : Revolut signalera alors chaque paiement à l'appli.
 
 ## 5. Tester puis passer en réel
 
