@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon parcours</title>
+<link rel="icon" href="favicon.png">
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(120% 120% at 0% 0%,#123044 0%,#0b0b12 60%);color:#ececf4;font:17px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.c{max-width:460px;background:#14141f;border:1px solid #26263a;border-radius:18px;padding:28px}
+h1{font-size:26px;margin:0 0 10px;color:#22d3ee}p{margin:0 0 14px;color:#c9c9dc}
+a.b{display:inline-block;background:#22d3ee;color:#041318;font-weight:700;padding:12px 18px;border-radius:10px;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="c">
+  <h1 id="t">Merci !</h1>
+  <p id="m">Retourne dans Mon parcours.</p>
+  <p><a class="b" href="app/">Ouvrir Mon parcours</a></p>
+  <p style="font-size:14px">Sur ton PC ou ton téléphone, reviens simplement dans l’appli installée.</p>
+</div>
+<script>
+const q=new URLSearchParams(location.search),t=document.getElementById('t'),m=document.getElementById('m');
+if(q.get('paiement')==='ok'){t.textContent='Paiement reçu';m.textContent='Merci ! Ton abonnement est en cours d’activation. Dans l’appli, clique sur « J’ai payé : vérifier ».'}
+else if(q.get('paiement')==='annule'){t.textContent='Paiement annulé';m.textContent='Aucun montant n’a été débité. Tu peux réessayer depuis l’appli.'}
+else if(q.get('compte')==='ok'||location.hash.includes('access_token')){t.textContent='Adresse confirmée';m.textContent='Ton compte est activé. Connecte-toi dans l’appli.'}
+</script>
+</body>
+</html>

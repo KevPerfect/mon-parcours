@@ -1,0 +1,9 @@
+# Mon parcours : configuration Supabase (conception : Kev Perfect)
+project_id = "mon-parcours"
+
+[functions.abonnement]
+verify_jwt = true
+
+# Revolut appelle cette fonction sans compte Supabase : la signature Revolut est vérifiée dans le code
+[functions.revolut-webhook]
+verify_jwt = false
