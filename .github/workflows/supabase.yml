@@ -1,9 +1,10 @@
 name: Déployer la base de données
 
-# Envoie la base (tables, sécurité) et les fonctions de paiement (accès à vie, Revolut) vers Supabase.
-# Secrets à créer dans GitHub (Settings > Secrets and variables > Actions) :
-#   SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_REF, SUPABASE_DB_PASSWORD, REVOLUT_SECRET_KEY
-# Variable (onglet Variables) : REVOLUT_ENV = sandbox (test) ou production (paiements réels)
+# Configure le projet Supabase de Mon parcours, avec un seul secret GitHub : SUPABASE_ACCESS_TOKEN
+# (Settings > Secrets and variables > Actions). Il fait :
+#   1. tables et sécurité (supabase/base-mon-parcours.sql, rejouable sans risque)
+#   2. réglages de connexion : adresses du site, confirmation e-mail (variable CONFIRMER_EMAIL = true pour l'activer)
+#   3. fonctions de paiement Revolut (si le secret REVOLUT_SECRET_KEY existe ; variable REVOLUT_ENV = sandbox ou production)
 
 on:
   push:
@@ -15,44 +16,57 @@ concurrency:
   group: supabase
   cancel-in-progress: false
 
+env:
+  SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+  PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF || 'rzgdfwyzuyzevwiymzxm' }}
+  SITE: https://kevperfect.github.io/mon-parcours
+
 jobs:
   deployer:
     runs-on: ubuntu-latest
-    env:
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-      PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
     steps:
       - name: Vérifier la configuration
         id: conf
         run: |
-          if [ -z "$SUPABASE_ACCESS_TOKEN" ] || [ -z "$PROJECT_REF" ] || [ -z "$SUPABASE_DB_PASSWORD" ]; then
-            echo "Secrets Supabase absents : rien à déployer (voir docs/MISE-EN-ROUTE.md)."
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
+            echo "::notice::Secret SUPABASE_ACCESS_TOKEN absent : rien à déployer (voir docs/MISE-EN-ROUTE.md)."
             echo "ok=false" >> "$GITHUB_OUTPUT"
           else
             echo "ok=true" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/checkout@v4
         if: steps.conf.outputs.ok == 'true'
+      - name: Tables et sécurité
+        if: steps.conf.outputs.ok == 'true'
+        run: |
+          jq -Rs '{query: .}' supabase/base-mon-parcours.sql > /tmp/q.json
+          code=$(curl -sS -o /tmp/r.json -w '%{http_code}' -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" --data @/tmp/q.json)
+          echo "HTTP $code"; head -c 600 /tmp/r.json; echo
+          test "$code" -lt 300
+      - name: Réglages de connexion
+        if: steps.conf.outputs.ok == 'true'
+        env:
+          CONFIRMER: ${{ vars.CONFIRMER_EMAIL || 'false' }}
+        run: |
+          autoconfirm=true; [ "$CONFIRMER" = "true" ] && autoconfirm=false
+          body=$(jq -n --arg site "$SITE/app/" --arg list "$SITE/app/,$SITE/merci.html,$SITE/app/**" --argjson ac $autoconfirm \
+            '{site_url: $site, uri_allow_list: $list, mailer_autoconfirm: $ac}')
+          code=$(curl -sS -o /tmp/r.json -w '%{http_code}' -X PATCH "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" --data "$body")
+          echo "HTTP $code (confirmation e-mail : $CONFIRMER)"
+          test "$code" -lt 300 || { head -c 600 /tmp/r.json; exit 1; }
       - uses: supabase/setup-cli@v1
         if: steps.conf.outputs.ok == 'true'
         with:
           version: latest
-      - name: Relier le projet
-        if: steps.conf.outputs.ok == 'true'
-        run: supabase link --project-ref "$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
-      - name: Tables et sécurité
-        if: steps.conf.outputs.ok == 'true'
-        run: supabase db push --password "$SUPABASE_DB_PASSWORD"
-      - name: Secrets des fonctions
+      - name: Fonctions de paiement Revolut
         if: steps.conf.outputs.ok == 'true'
         env:
           REVOLUT_SECRET_KEY: ${{ secrets.REVOLUT_SECRET_KEY }}
           REVOLUT_ENV: ${{ vars.REVOLUT_ENV || 'sandbox' }}
         run: |
-          args="REVOLUT_ENV=$REVOLUT_ENV SITE_URL=https://kevperfect.github.io/mon-parcours"
+          args="REVOLUT_ENV=$REVOLUT_ENV SITE_URL=$SITE"
           if [ -n "$REVOLUT_SECRET_KEY" ]; then args="$args REVOLUT_SECRET_KEY=$REVOLUT_SECRET_KEY"; fi
           supabase secrets set --project-ref "$PROJECT_REF" $args
-      - name: Fonctions de paiement
-        if: steps.conf.outputs.ok == 'true'
-        run: supabase functions deploy --project-ref "$PROJECT_REF" --use-api
+          supabase functions deploy --project-ref "$PROJECT_REF" --use-api

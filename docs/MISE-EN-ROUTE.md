@@ -27,19 +27,15 @@ L'appli Claude (artifact) n'est pas concernée : elle reste ton outil personnel.
    En Belgique, vendre l'appli demande en principe un numéro d'entreprise (statut d'étudiant-indépendant).
 2. Dans Revolut Business : *Merchant > API* (ou *APIs > Merchant API*), copie la **clé secrète de test (Sandbox)**. Commence en test pour vérifier que tout marche sans vrai paiement.
 
-## 3. GitHub : secrets du dépôt
+## 3. GitHub : un seul secret pour tout configurer
 
-Dans le dépôt : *Settings > Secrets and variables > Actions*.
+1. Dans Supabase : avatar en haut à droite > **Account preferences** > **Access Tokens** > *Generate new token*. Copie-le.
+2. Dans le dépôt GitHub : *Settings > Secrets and variables > Actions > New repository secret*, nom `SUPABASE_ACCESS_TOKEN`, puis colle le jeton.
+3. *Actions > Déployer la base de données > Run workflow*.
 
-| Onglet | Nom | Valeur |
-|---|---|---|
-| Secrets | `SUPABASE_ACCESS_TOKEN` | le jeton de l'étape 1.5 |
-| Secrets | `SUPABASE_PROJECT_REF` | le Project ID de l'étape 1.2 |
-| Secrets | `SUPABASE_DB_PASSWORD` | le mot de passe de la base (étape 1.1) |
-| Secrets | `REVOLUT_SECRET_KEY` | la clé secrète Revolut (test d'abord) |
-| Variables | `REVOLUT_ENV` | `sandbox` pour les tests, puis `production` |
+Le workflow crée les tables et la sécurité, règle les adresses du site et désactive la confirmation par e-mail (le service d'e-mail gratuit de Supabase n'envoie que quelques messages par heure). Il met aussi en ligne les fonctions de paiement.
 
-Ensuite : *Actions > Déployer la base de données > Run workflow*. Le workflow crée les tables et la sécurité, et met en ligne les fonctions de paiement.
+Pour le paiement, ajoute plus tard le secret `REVOLUT_SECRET_KEY` et la variable `REVOLUT_ENV` (`sandbox`, puis `production`), puis relance le workflow. Pour réactiver la confirmation par e-mail (après avoir branché un service d'e-mail), crée la variable `CONFIRMER_EMAIL` = `true`.
 
 **Ne colle jamais ces secrets dans une conversation ou un fichier du dépôt.**
 
