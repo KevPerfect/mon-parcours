@@ -495,8 +495,10 @@ function offlineOr(msg){const a=cachedAccess();if(a){startLocal('Hors ligne · '
 async function loadProfile(){const {data,error}=await sb.from('profiles').select('*').eq('id',C.user.id).single();if(error)throw error;C.profile=data;return data}
 async function afterLogin(user){
   C.user=user;
-  try{await loadProfile()}catch(e){return offlineOr('Impossible de joindre ton compte. Vérifie ta connexion.')}
-  if(C.adminMode){C.adminMode=false;if(C.profile.role!=='admin'){try{await sb.auth.signOut()}catch(e){}C.profile=null;return gate('connexion','Ce compte n’a pas accès à l’administration.')}cacheAccess(C.profile);await cloudStart();location.hash='#admin';return}
+  try{await loadProfile()}catch(e){try{await sb.rpc('ensure_profile');await loadProfile()}catch(e2){return offlineOr('Impossible de joindre ton compte. Vérifie ta connexion.')}}
+  if(C.adminMode&&C.profile.role!=='admin'&&C.adminCode){try{const {data}=await sb.rpc('claim_admin',{code:C.adminCode});if(data===true)await loadProfile()}catch(e){}}
+  C.adminCode='';
+  if(C.adminMode){C.adminMode=false;if(C.profile.role!=='admin'){try{await sb.auth.signOut()}catch(e){}C.profile=null;C.adminMode=true;return gate('connexion','Mot de passe administrateur incorrect.')}cacheAccess(C.profile);await cloudStart();location.hash='#admin';return}
   if(!hasAccess(C.profile)){
     if(C.profile.order_id){try{const {data}=await sb.functions.invoke('abonnement',{body:{action:'statut'}});if(data)Object.assign(C.profile,data)}catch(e){}}
     if(!hasAccess(C.profile))return gate('abonnement');
@@ -533,6 +535,7 @@ function gate(view,msg){
     connexion:`<h2>${C.adminMode?'Administration':'Connexion'}</h2><p class="muted">${C.adminMode?'Connecte-toi avec le compte administrateur':'Connecte-toi pour retrouver ton parcours'}<button type="button" class="dot" id="gDot" aria-label="Administration">.</button></p>
       <form id="gForm" class="gf"><label for="gMail">Adresse e-mail</label><input id="gMail" type="email" autocomplete="email" required>
       <label for="gPass">Mot de passe</label><input id="gPass" type="password" autocomplete="current-password" required minlength="8">
+      ${C.adminMode?'<label for="gCode">Mot de passe administrateur</label><input id="gCode" type="password" autocomplete="off" required>':''}
       <button class="btn">Se connecter</button></form>
       <p class="gl"><button class="lk" data-g="inscription">Créer un compte</button> · <button class="lk" data-g="oubli">Mot de passe oublié ?</button></p>`,
     inscription:`<h2>Créer un compte</h2><p class="muted">Ensuite, l’accès à vie coûte ${PRIX}, en un seul paiement.</p>
@@ -564,7 +567,7 @@ async function gateSubmit(view){
   const b=$('gForm').querySelector('button');b.disabled=true;gMsg('');
   const mail=$('gMail')?.value.trim(),pw=$('gPass')?.value;
   try{
-    if(view==='connexion'){const {data,error}=await sb.auth.signInWithPassword({email:mail,password:pw});if(error)throw error;await afterLogin(data.user);return}
+    if(view==='connexion'){C.adminCode=$('gCode')?.value||'';const {data,error}=await sb.auth.signInWithPassword({email:mail,password:pw});if(error)throw error;await afterLogin(data.user);return}
     if(view==='inscription'){if(pw!==$('gPass2').value){gMsg('Les deux mots de passe ne sont pas identiques.');b.disabled=false;return}
       const {data,error}=await sb.auth.signUp({email:mail,password:pw,options:{emailRedirectTo:SITE+'/merci.html?compte=ok'}});if(error)throw error;
       if(data.session){await afterLogin(data.user);return}
