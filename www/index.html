@@ -818,6 +818,13 @@ function renderDrawer(){
   on('[data-vdel]',b=>b.onclick=()=>{c.videos=c.videos.filter(v=>v.id!==b.dataset.vdel);persist(c.id);renderDrawer()});
   // examens
   if($('gExam'))$('gExam').onclick=()=>generate(c,'examens',$('gExam'),'');
+  if($('cpGo'))$('cpGo').onclick=()=>copilotStart(c);
+  if($('cpBox')&&S.cp===c.id&&S.cpPrompt)$('cpPrompt').value=S.cpPrompt;
+  if($('cpCopy'))$('cpCopy').onclick=()=>copyText($('cpPrompt').value).then(ok=>toast(ok?'Demande copiée':'Sélectionne le texte et copie-le (Ctrl+C)'));
+  if($('cpOpen'))$('cpOpen').onclick=()=>openExt(COPILOT);
+  if($('cpX'))$('cpX').onclick=()=>{S.cp=null;renderDrawer()};
+  if($('cpImp'))$('cpImp').onclick=()=>{const r=parseExamText($('cpAns').value);if(!r){toast('Je ne trouve pas de questions dans ce texte. Colle toute la réponse de Copilot.');return}
+    if(!r.titre)r.titre='Examen blanc (Copilot) – '+c.nom;APPLY.examens(c,r);c.examens[0].src='Copilot';S.cp=null;persist(c.id);renderDrawer();toast(`Sujet importé : ${c.examens[0].questions.length} questions`)};
   on('[data-exdel]',b=>b.onclick=async()=>{if(!await confirmBox('Supprimer ce sujet ?'))return;c.examens=c.examens.filter(x=>x.id!==b.dataset.exdel);persist(c.id);renderDrawer()});
   on('[data-excor]',b=>b.onclick=()=>{const box=b.closest('.exam');const show=box.classList.toggle('cor');box.querySelectorAll('.rep').forEach(r=>r.hidden=!show);b.textContent=show?'Masquer les corrigés':'Afficher les corrigés'});
   on('[data-exchr]',b=>b.onclick=()=>chrono(c,b.dataset.exchr));
@@ -906,11 +913,17 @@ function tabExams(c){
   return `<div class="panel">
     <div class="sec-h"><h2 style="font-size:19px">Sujets d’examen</h2></div>
     <p style="margin:0 0 10px">${t==='pratique'?'Cours pratique : questions de défense du projet, avec ce que le jury attend, et une grille d’évaluation.':t==='mixte'?'Cours mixte : questions de théorie et questions de défense du projet, avec barème.':'Examens blancs avec barème sur 20 et corrigés, pour te mettre en condition.'}${c.analyse?' Ils tiennent compte des modalités d’évaluation du syllabus.':''}</p>
-    <button class="btn small" id="gExam">${S.sample?'Générer un sujet avec Claude':'Générer un sujet'}</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" id="cpGo">Générer avec Copilot</button><button class="btn ghost small" id="gExam">${S.sample?'Générer avec Claude':'Générer sans Copilot'}</button></div>
     ${srcHint(c)}
+    <div id="cpBox" ${S.cp===c.id?'':'hidden'} style="margin-top:14px;gap:8px">
+     <p style="margin:0 0 8px" id="cpMsg"><strong>1.</strong> La demande pour Copilot (avec le syllabus) est copiée et Copilot s’ouvre. Colle-la dans Copilot (Ctrl+V) et envoie.<br><strong>2.</strong> Copie toute la réponse de Copilot et colle-la ci-dessous.</p>
+     <details><summary class="muted" style="cursor:pointer">Voir ou recopier la demande</summary><textarea id="cpPrompt" rows="5" readonly style="margin-top:6px"></textarea><div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap"><button class="btn ghost small" id="cpCopy">Copier la demande</button><button class="btn ghost small" id="cpOpen">Ouvrir Copilot</button></div></details>
+     <label for="cpAns" style="margin:10px 0 4px">Réponse de Copilot</label><textarea id="cpAns" rows="6" placeholder="Colle ici la réponse de Copilot"></textarea>
+     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn small" id="cpImp">Importer le sujet</button><button class="btn ghost small" id="cpX">Annuler</button></div>
+    </div>
    </div>
    ${c.examens.map(ex=>`<div class="panel exam"><div class="sec-h"><h2 style="font-size:18px">${esc(ex.titre)}</h2><button class="x" data-exdel="${esc(ex.id)}" aria-label="Supprimer ce sujet">×</button></div>
-    <p class="muted" style="font-size:14px;margin:-6px 0 10px">${ex.questions.length} questions${ex.duree?' · '+ex.duree+' min':''} · créé le ${new Date(ex.created).toLocaleDateString('fr-BE')}</p>
+    <p class="muted" style="font-size:14px;margin:-6px 0 10px">${ex.questions.length} questions${ex.duree?' · '+ex.duree+' min':''}${ex.src?' · '+esc(ex.src):''} · créé le ${new Date(ex.created).toLocaleDateString('fr-BE')}</p>
     <ol class="eq">${ex.questions.map(q=>`<li><div class="q">${esc(q.q)}${q.pts?` <span class="pill ty">${esc(q.pts)} pt${q.pts>1?'s':''}</span>`:''}</div>${q.rep?`<div class="rep" hidden>${esc(q.rep)}</div>`:''}</li>`).join('')}</ol>
     ${ex.criteres?.length?`<h3 style="font-size:16px;margin:12px 0 6px">Grille d’évaluation</h3><table><tbody>${ex.criteres.map(k=>`<tr><td>${esc(k.c)}</td><td style="text-align:right;white-space:nowrap">${esc(k.pts)} pts</td></tr>`).join('')}</tbody></table>`:''}
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px"><button class="btn ghost small" data-excor="${esc(ex.id)}">Afficher les corrigés</button>${ex.duree?`<button class="btn ghost small" data-exchr="${esc(ex.id)}">${S.chrono?.id===ex.id?'Arrêter le chrono':'Lancer le chrono'}</button><strong class="chr" data-chr="${esc(ex.id)}" aria-live="off"></strong>`:''}</div>
@@ -1007,6 +1020,55 @@ async function generate(c,kind,btn,chap){
     if(S.open===c.id)renderDrawer();
     if(kind==='videos')playVideo(c,res);else toast(res);
   }catch(e){toast(e?.code==='rate_limited'?'Claude est très sollicité, réessaie dans un moment.':(e?.message||'La génération a échoué.'));if(btn.isConnected){btn.disabled=false;btn.textContent=old}}
+}
+
+/* ---------- Copilot : sujet d'examen ---------- */
+const COPILOT='https://copilot.microsoft.com/';
+function openExt(url){if(!/^https:\/\//.test(url))return;const o=window.__TAURI__?.opener;if(o?.openUrl){o.openUrl(url).catch(()=>window.open(url,'_blank'));return}window.open(url,'_blank','noopener')}
+document.addEventListener('click',e=>{const a=e.target.closest?.('a[target=_blank]');if(a&&NATIVE&&/^https:/.test(a.href)){e.preventDefault();openExt(a.href)}});
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){try{const x=document.createElement('textarea');x.value=t;x.style.position='fixed';x.style.opacity='0';document.body.appendChild(x);x.select();const ok=document.execCommand('copy');x.remove();return ok}catch(e2){return false}}}
+function copilotPrompt(c,txt){const t=ctype(c);
+  return `Tu es enseignant dans une université belge. Prépare un sujet d’examen blanc réaliste pour m’entraîner, en français.
+Cours : « ${c.nom} »${c.code?' ('+c.code+')':''}, ${c.ects||'?'} ECTS, cours ${CTYPES[t].toLowerCase()}.
+${c.chapitres.length?'Chapitres : '+c.chapitres.map(x=>x.t).join(' ; ')+'.\n':''}${c.analyse?'Infos du syllabus :\n'+c.analyse.slice(0,1500)+'\n':''}${t==='pratique'?'C’est un cours pratique : fais 6 à 8 questions de défense orale du projet, et une grille d’évaluation.':t==='mixte'?'C’est un cours mixte : 4 questions de théorie puis 3 questions de défense du projet, et une grille d’évaluation du projet.':'Fais 6 à 8 questions : questions de cours, définitions, un exercice d’application et une question de synthèse.'}
+Le barème total fait 20 points. Donne un corrigé détaillé pour chaque question.
+
+Respecte EXACTEMENT ce format, sans tableau :
+TITRE : …
+DURÉE : … minutes
+QUESTION 1 (3 points) : énoncé
+CORRIGÉ : réponse attendue
+QUESTION 2 (… points) : …
+CORRIGÉ : …
+${t==='theorique'?'':'CRITÈRE : intitulé (… points)\n'}${txt?'\nTexte du syllabus :\n"""\n'+txt.slice(0,9000)+'\n"""':''}`}
+async function copilotStart(c){
+  const b=$('cpGo');b.disabled=true;b.textContent='Préparation…';
+  const txt=await sylText(c);S.cpPrompt=copilotPrompt(c,txt);S.cp=c.id;
+  const ok=await copyText(S.cpPrompt);openExt(COPILOT);renderDrawer();
+  if(!ok){$('cpMsg').innerHTML='<strong>1.</strong> Copie la demande ci-dessous (ouvre « Voir ou recopier la demande »), colle-la dans Copilot et envoie.<br><strong>2.</strong> Copie toute la réponse de Copilot et colle-la ci-dessous.';$('cpBox').querySelector('details').open=true}
+  toast(ok?'Demande copiée : colle-la dans Copilot':'Copie la demande puis colle-la dans Copilot');
+}
+function parseExamText(raw){
+  raw=String(raw||'').trim();if(!raw)return null;
+  try{const j=JSON.parse(raw.replace(/^```(?:json)?|```$/g,''));if(j&&Array.isArray(j.questions))return j}catch(e){}
+  const L=raw.split(/\n/).map(l=>l.replace(/[*_#`>]+/g,'').replace(/\s+/g,' ').trim());
+  const r={titre:'',duree:null,questions:[],criteres:[]};let cur=null,mode=null;
+  const PTS=/\(?\s*(\d+(?:[.,]\d+)?)\s*(?:points?|pts?)\s*\)?/i;
+  for(const l of L){
+    if(!l)continue;
+    let m;
+    if((m=l.match(/^titre\s*[:\-–]\s*(.+)/i))){r.titre=m[1];mode=null;continue}
+    if((m=l.match(/^dur[ée]e\s*[:\-–]\s*(.+)/i))){const h=m[1].match(/(\d+)\s*h(?:eures?)?\s*(\d+)?/i);r.duree=h?(+h[1])*60+(+(h[2]||0)):num((m[1].match(/\d+/)||[])[0]);mode=null;continue}
+    if((m=l.match(/^crit[èe]res?\s*(?:\d+)?\s*[:\-–]\s*(.+)/i))){const p=m[1].match(PTS);r.criteres.push({c:m[1].replace(PTS,'').replace(/[\s:\-–]+$/,'').trim(),pts:p?num(p[1]):''});mode=null;continue}
+    if((m=l.match(/^(?:question|q)\s*(\d+)?\s*(\([^)]*\))?\s*[:.\-–)]?\s*(.*)$/i))&&(m[1]||m[2]||/^question\b/i.test(l))){
+      const head=(m[2]||'')+' '+m[3];const p=head.match(PTS);cur={q:m[3].replace(PTS,'').replace(/^[\s:.\-–]+/,'').trim(),pts:p?num(p[1]):null,rep:''};r.questions.push(cur);mode='q';continue}
+    if(cur&&(m=l.match(/^(?:corrig[ée]|r[ée]ponse|[ée]l[ée]ments? attendus?|attendu)[^:]{0,20}[:\-–]\s*(.*)$/i))){mode='r';cur.rep=m[1];continue}
+    if(cur&&mode==='q'){cur.q+=(cur.q?'\n':'')+l;continue}
+    if(cur&&mode==='r'){cur.rep+=(cur.rep?'\n':'')+l;continue}
+  }
+  if(!r.questions.length){for(const l of L){const m=l.match(/^(\d{1,2})[.)]\s+(.{8,})$/);if(m){const p=m[2].match(PTS);r.questions.push({q:m[2].replace(PTS,'').trim(),pts:p?num(p[1]):null,rep:''})}}}
+  r.questions=r.questions.filter(x=>x.q);
+  return r.questions.length?r:null;
 }
 
 /* ---------- lecteur vidéo (diaporama animé et commenté) ---------- */
