@@ -249,6 +249,7 @@ td input{min-height:36px;padding:6px 8px}
 .gl{margin:16px 0 0;text-align:center;color:#9a9ab3}.lk{background:none;border:0;color:#67e8f9;font-weight:700;text-decoration:underline;padding:6px 2px;min-height:36px;font-size:15px}
 .gmsg{min-height:1.2em;color:var(--acc2);margin:12px 0 0;font-size:15px}
 .gperks{margin:12px 0 18px;padding-left:20px;display:grid;gap:4px}
+.dot{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;min-height:0;min-width:0;cursor:text}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script><link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
@@ -283,7 +284,6 @@ td input{min-height:36px;padding:6px 8px}
   <a href="#modele"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.5"/><circle cx="12" cy="7.5" r="1.5"/><circle cx="16" cy="10" r="1.5"/><path d="M12 21a3 3 0 0 1 0-6h2"/></svg>Modèle d'affichage</a>
   <a href="#importer"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>Importer et réglages</a>
   <a href="#compte" data-acct hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Mon compte</a>
-  <a href="#admin" data-admin hidden><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Administration</a>
   <div class="msign"><span class="kp">KP</span><span>Conçu par <strong>Kev Perfect</strong></span></div>
 </nav>
 
@@ -468,17 +468,17 @@ async function idbPut(k,v){const d=await idb();return new Promise((res,rej)=>{co
 async function idbGet(k){const d=await idb();return new Promise((res,rej)=>{const r=d.transaction('f').objectStore('f').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 async function idbDel(k){try{const d=await idb();d.transaction('f','readwrite').objectStore('f').delete(k)}catch(e){}}
 
-/* ---------- comptes, abonnement et administration (Supabase + Revolut) ---------- */
+/* ---------- comptes, accès à vie et administration (Supabase + Revolut) ---------- */
 // Adresse et clé publique du projet Supabase (la clé « anon » est faite pour être dans l'appli ; la sécurité est dans la base).
 const CLOUD={url:'',anon:''};
 const SITE='https://kevperfect.github.io/mon-parcours';
-const PRIX='2 €';
+const PRIX='19,99 €';
 const PAYWALL=!!CLOUD.url&&!window.claude?.use;
 const ACC='mp.acces';
 let sb=null;const C={user:null,profile:null,pushT:null,pushing:Promise.resolve()};
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('script'));document.head.appendChild(s)})}
-function hasAccess(p){if(!p)return false;if(p.role==='admin'||p.free_access)return true;return ['active','overdue','cancelled','canceled'].includes(p.sub_status)&&p.sub_end&&new Date(p.sub_end)>new Date()}
-function accessUntil(p){if(p.role==='admin'||p.free_access)return Date.now()+7*864e5;return p.sub_end?+new Date(p.sub_end):0}
+function hasAccess(p){return !!p&&(p.role==='admin'||p.free_access||p.lifetime)}
+function accessUntil(p){return hasAccess(p)?Date.now()+30*864e5:0}
 function cacheAccess(p){try{localStorage.setItem(ACC,JSON.stringify({uid:p.id,until:accessUntil(p),email:p.email}))}catch(e){}}
 function cachedAccess(){try{const a=JSON.parse(localStorage.getItem(ACC)||'null');return a&&a.until>Date.now()?a:null}catch(e){return null}}
 async function cloudBoot(){
@@ -496,8 +496,9 @@ async function loadProfile(){const {data,error}=await sb.from('profiles').select
 async function afterLogin(user){
   C.user=user;
   try{await loadProfile()}catch(e){return offlineOr('Impossible de joindre ton compte. Vérifie ta connexion.')}
+  if(C.adminMode){C.adminMode=false;if(C.profile.role!=='admin'){try{await sb.auth.signOut()}catch(e){}C.profile=null;return gate('connexion','Ce compte n’a pas accès à l’administration.')}cacheAccess(C.profile);await cloudStart();location.hash='#admin';return}
   if(!hasAccess(C.profile)){
-    if(C.profile.sub_id){try{const {data}=await sb.functions.invoke('abonnement',{body:{action:'statut'}});if(data)Object.assign(C.profile,data)}catch(e){}}
+    if(C.profile.order_id){try{const {data}=await sb.functions.invoke('abonnement',{body:{action:'statut'}});if(data)Object.assign(C.profile,data)}catch(e){}}
     if(!hasAccess(C.profile))return gate('abonnement');
   }
   cacheAccess(C.profile);
@@ -512,7 +513,6 @@ async function cloudStart(){
   S.mode='cloud';saveLocal();if(!remote)cloudPush(true);
   $('gate').hidden=true;document.body.classList.remove('gated');
   document.querySelectorAll('[data-acct]').forEach(a=>a.hidden=false);
-  document.querySelectorAll('[data-admin]').forEach(a=>a.hidden=C.profile.role!=='admin');
   setSync('Compte : '+(C.user.email||''));
   route();if(NATIVE)autoSync();
 }
@@ -520,22 +520,22 @@ function cloudPush(now){
   clearTimeout(C.pushT);
   C.pushT=setTimeout(()=>{C.pushing=C.pushing.then(async()=>{
     const {error}=await sb.from('user_data').upsert({user_id:C.user.id,data:JSON.parse(JSON.stringify({courses:S.courses,settings:S.settings,horaire:S.horaire})),updated_at:new Date().toISOString()});
-    if(error){setSync(/row-level|permission/i.test(error.message)?'Abonnement expiré : données gardées sur cet appareil':'Pas de connexion : enregistré sur cet appareil',true)}else setSync('Enregistré · '+(C.user.email||''));
+    if(error){setSync(/row-level|permission/i.test(error.message)?'Accès non valide : données gardées sur cet appareil':'Pas de connexion : enregistré sur cet appareil',true)}else setSync('Enregistré · '+(C.user.email||''));
   }).catch(()=>setSync('Pas de connexion : enregistré sur cet appareil',true))},now?0:1500);
 }
 addEventListener('online',()=>{if(S.mode==='cloud')cloudPush(true)});
 
-/* écran de connexion / inscription / abonnement */
+/* écran de connexion / inscription / achat */
 function gate(view,msg){
   S.mode='gate';const g=$('gate');g.hidden=false;document.body.classList.add('gated');$('v-loading').hidden=true;
   const p=C.profile;
   const forms={
-    connexion:`<h2>Connexion</h2><p class="muted">Connecte-toi pour retrouver ton parcours.</p>
+    connexion:`<h2>${C.adminMode?'Administration':'Connexion'}</h2><p class="muted">${C.adminMode?'Connecte-toi avec le compte administrateur':'Connecte-toi pour retrouver ton parcours'}<button type="button" class="dot" id="gDot" aria-label="Administration">.</button></p>
       <form id="gForm" class="gf"><label for="gMail">Adresse e-mail</label><input id="gMail" type="email" autocomplete="email" required>
       <label for="gPass">Mot de passe</label><input id="gPass" type="password" autocomplete="current-password" required minlength="8">
       <button class="btn">Se connecter</button></form>
       <p class="gl"><button class="lk" data-g="inscription">Créer un compte</button> · <button class="lk" data-g="oubli">Mot de passe oublié ?</button></p>`,
-    inscription:`<h2>Créer un compte</h2><p class="muted">Ensuite, l’abonnement est à ${PRIX} par mois, sans engagement.</p>
+    inscription:`<h2>Créer un compte</h2><p class="muted">Ensuite, l’accès à vie coûte ${PRIX}, en un seul paiement.</p>
       <form id="gForm" class="gf"><label for="gMail">Adresse e-mail</label><input id="gMail" type="email" autocomplete="email" required>
       <label for="gPass">Mot de passe (8 caractères minimum)</label><input id="gPass" type="password" autocomplete="new-password" required minlength="8">
       <label for="gPass2">Confirme le mot de passe</label><input id="gPass2" type="password" autocomplete="new-password" required minlength="8">
@@ -545,17 +545,18 @@ function gate(view,msg){
       <form id="gForm" class="gf"><label for="gMail">Adresse e-mail</label><input id="gMail" type="email" autocomplete="email" required><button class="btn">Envoyer le lien</button></form>
       <p class="gl"><button class="lk" data-g="connexion">Retour à la connexion</button></p>`,
     nouveau:`<h2>Nouveau mot de passe</h2><form id="gForm" class="gf"><label for="gPass">Nouveau mot de passe</label><input id="gPass" type="password" autocomplete="new-password" required minlength="8"><button class="btn">Enregistrer</button></form>`,
-    abonnement:`<h2>Abonnement</h2><p>${p&&['cancelled','canceled','finished','overdue'].includes(p.sub_status)?'Ton abonnement est terminé.':'Ton compte est prêt.'} Pour utiliser Mon parcours, abonne-toi pour <strong>${PRIX} par mois</strong>.</p>
+    abonnement:`<h2>Accès à vie</h2><p>Ton compte est prêt. Pour utiliser Mon parcours, achète l’<strong>accès à vie pour ${PRIX}</strong>, en un seul paiement.</p>
       <ul class="gperks"><li>Tous tes cours, ton PAE et tes syllabus</li><li>Exercices, vidéos, examens blancs</li><li>Horaire, échéances, analyse et rattrapage</li><li>Tes données sur le site, ton PC et ton téléphone</li></ul>
-      <button class="btn" id="gPay">S’abonner avec Revolut · ${PRIX}/mois</button>
-      <p class="muted" style="font-size:14px">Paiement sécurisé par Revolut (carte, Apple Pay, Google Pay, Revolut Pay). Résiliable à tout moment dans « Mon compte ».</p>
+      <button class="btn" id="gPay">Payer ${PRIX} avec Revolut</button>
+      <p class="muted" style="font-size:14px">Paiement unique et sécurisé par Revolut (carte, Apple Pay, Google Pay, Revolut Pay). Pas d’abonnement : rien d’autre ne sera prélevé. Toutes les mises à jour sont incluses.</p>
       <p class="gl"><button class="lk" id="gCheck">J’ai payé : vérifier</button> · <button class="lk" id="gOut">Se déconnecter</button></p>`
   };
   $('gBox').innerHTML=forms[view]+`<p class="gmsg" id="gMsg" role="status">${esc(msg||'')}</p>`;
-  g.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>gate(b.dataset.g));
+  g.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{if(b.dataset.g!=='connexion')C.adminMode=false;gate(b.dataset.g)});
+  if($('gDot'))$('gDot').onclick=()=>{C.adminMode=!C.adminMode;gate('connexion')};
   const f=$('gForm');if(f){f.onsubmit=e=>{e.preventDefault();gateSubmit(view)};setTimeout(()=>f.querySelector('input')?.focus(),30)}
   if($('gPay'))$('gPay').onclick=startPayment;
-  if($('gCheck'))$('gCheck').onclick=async()=>{gMsg('Vérification…');try{const {data,error}=await sb.functions.invoke('abonnement',{body:{action:'statut'}});if(error)throw error;Object.assign(C.profile,data);if(hasAccess(C.profile)){cacheAccess(C.profile);toast('Abonnement actif. Bienvenue !');cloudStart()}else gMsg('Le paiement n’est pas encore confirmé. Attends un instant puis réessaie.')}catch(e){gMsg('Vérification impossible pour le moment.')}};
+  if($('gCheck'))$('gCheck').onclick=async()=>{gMsg('Vérification…');try{const {data,error}=await sb.functions.invoke('abonnement',{body:{action:'statut'}});if(error)throw error;Object.assign(C.profile,data);if(hasAccess(C.profile)){cacheAccess(C.profile);toast('Accès à vie activé. Bienvenue !');cloudStart()}else gMsg('Le paiement n’est pas encore confirmé. Attends un instant puis réessaie.')}catch(e){gMsg('Vérification impossible pour le moment.')}};
   if($('gOut'))$('gOut').onclick=logout;
 }
 const gMsg=t=>{const m=$('gMsg');if(m)m.textContent=t};
@@ -592,23 +593,18 @@ async function logout(){try{await sb.auth.signOut()}catch(e){}try{localStorage.r
 
 /* Mon compte */
 function subLabel(p){if(p.role==='admin')return 'Administrateur (accès complet)';if(p.free_access)return 'Accès offert';
-  const end=p.sub_end?new Date(p.sub_end).toLocaleDateString('fr-BE'):'';
-  return {active:'Abonnement actif'+(end?' · renouvelé vers le '+end:''),overdue:'Paiement en retard : Revolut va réessayer',cancelled:'Résilié · accès jusqu’au '+end,canceled:'Résilié · accès jusqu’au '+end,pending:'En attente du paiement'}[p.sub_status]||'Pas d’abonnement'}
+  if(p.lifetime)return 'Accès à vie'+(p.paid_at?' · payé le '+new Date(p.paid_at).toLocaleDateString('fr-BE'):'');return p.order_id?'Paiement en attente':'Pas encore acheté'}
 function renderCompte(){
   const el=$('v-compte');if(!C.profile){el.innerHTML='<div class="panel"><p>Compte non connecté.</p></div>';return}
-  const p=C.profile,canCancel=p.sub_id&&['active','overdue'].includes(p.sub_status);
+  const p=C.profile;
   el.innerHTML=`<div class="two"><div class="panel"><div class="sec-h"><h2>Mon compte</h2></div>
     <p style="margin:0 0 6px"><strong>${esc(C.user.email||'')}</strong></p><p class="muted" style="margin:0 0 14px">Inscrit le ${new Date(p.created_at).toLocaleDateString('fr-BE')}</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="acPw">Changer de mot de passe</button><button class="btn ghost" id="acOut">Se déconnecter</button></div></div>
-   <div class="panel"><div class="sec-h"><h2>Abonnement · ${PRIX}/mois</h2></div><p style="margin:0 0 14px">${esc(subLabel(p))}</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">${canCancel?'<button class="btn ghost" id="acCancel" style="color:var(--bad);border-color:var(--bad)">Résilier l’abonnement</button>':''}${!['active','overdue'].includes(p.sub_status)&&p.role!=='admin'&&!p.free_access?'<button class="btn" id="acPay">Se réabonner</button>':''}<button class="btn ghost" id="acRef">Actualiser</button></div>
-    <p class="muted" style="font-size:14px">Paiement géré par Revolut. Après une résiliation, tu gardes l’accès jusqu’à la fin du mois payé.</p><p class="gmsg" id="gMsg"></p></div></div>`;
+   <div class="panel"><div class="sec-h"><h2>Accès</h2></div><p style="margin:0 0 14px">${esc(subLabel(p))}</p>
+    ${hasAccess(p)?'<p class="muted" style="font-size:14px;margin:0">Paiement unique : aucun autre montant ne sera prélevé, et les mises à jour sont incluses.</p>':`<button class="btn" id="acPay">Acheter l’accès à vie · ${PRIX}</button>`}<p class="gmsg" id="gMsg"></p></div></div>`;
   $('acOut').onclick=logout;
   $('acPw').onclick=async()=>{try{await sb.auth.resetPasswordForEmail(C.user.email,{redirectTo:SITE+'/app/'});toast('E-mail envoyé pour changer ton mot de passe')}catch(e){toast('Envoi impossible pour le moment')}};
-  $('acRef').onclick=async()=>{try{if(p.sub_id)await sb.functions.invoke('abonnement',{body:{action:'statut'}});await loadProfile();cacheAccess(C.profile);renderCompte();toast('À jour')}catch(e){toast('Actualisation impossible')}};
   if($('acPay'))$('acPay').onclick=startPayment;
-  if($('acCancel'))$('acCancel').onclick=async()=>{if(!await confirmBox('Résilier ton abonnement ? Tu gardes l’accès jusqu’à la fin de la période payée.'))return;
-    try{const {error}=await sb.functions.invoke('abonnement',{body:{action:'resilier'}});if(error)throw error;await loadProfile();cacheAccess(C.profile);renderCompte();toast('Abonnement résilié')}catch(e){toast('La résiliation a échoué. Réessaie plus tard.')}};
 }
 
 /* Administration */
@@ -621,24 +617,25 @@ async function renderAdmin(){
   ADM.rows=data;drawAdmin();
 }
 function drawAdmin(){
-  const R=ADM.rows,act=R.filter(p=>p.role!=='admin'&&!p.free_access&&hasAccess(p)&&p.sub_status==='active'),free=R.filter(p=>p.free_access),q=ADM.q.toLowerCase();
+  const R=ADM.rows,act=R.filter(p=>p.lifetime),free=R.filter(p=>p.free_access),q=ADM.q.toLowerCase();
   const rows=R.filter(p=>!q||(p.email||'').toLowerCase().includes(q));
-  $('v-admin').innerHTML=`<div class="kpis" style="margin-bottom:16px">
-    <div class="kpi"><span>Comptes</span><b>${R.length}</b></div><div class="kpi hl"><span>Abonnés actifs</span><b>${act.length}</b></div>
-    <div class="kpi"><span>Revenu mensuel brut</span><b>${(act.length*2).toLocaleString('fr-BE')} €</b></div><div class="kpi"><span>Accès offerts</span><b>${free.length}</b></div></div>
+  $('v-admin').innerHTML=`<div class="sec-h"><h2>Administration</h2><span style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn ghost small" href="#accueil" style="text-decoration:none">Ouvrir l’appli</a><button class="btn ghost small" id="admOut">Se déconnecter</button></span></div>
+   <div class="kpis" style="margin-bottom:16px">
+    <div class="kpi"><span>Comptes</span><b>${R.length}</b></div><div class="kpi hl"><span>Accès à vie payés</span><b>${act.length}</b></div>
+    <div class="kpi"><span>Revenu total brut</span><b>${(act.length*19.99).toLocaleString('fr-BE',{minimumFractionDigits:2,maximumFractionDigits:2})} €</b></div><div class="kpi"><span>Accès offerts</span><b>${free.length}</b></div></div>
    <div class="panel"><div class="sec-h"><h2>Comptes</h2><button class="btn ghost small" id="admRef">Actualiser</button></div>
     <input id="admQ" type="search" placeholder="Chercher une adresse e-mail" aria-label="Chercher un compte" value="${esc(ADM.q)}" style="margin-bottom:12px">
-    <div style="overflow-x:auto"><table><thead><tr><th>E-mail</th><th>Inscrit</th><th>Abonnement</th><th>Accès offert</th><th>Rôle</th></tr></thead><tbody>
+    <div style="overflow-x:auto"><table><thead><tr><th>E-mail</th><th>Inscrit</th><th>Accès</th><th>Accès offert</th><th>Rôle</th></tr></thead><tbody>
     ${rows.map(p=>`<tr><td>${esc(p.email||'')}</td><td>${new Date(p.created_at).toLocaleDateString('fr-BE')}</td><td>${esc(subLabel(p))}</td>
       <td><input type="checkbox" class="cb" data-free="${esc(p.id)}" ${p.free_access?'checked':''} aria-label="Accès offert à ${esc(p.email||'')}"></td>
       <td><select data-role="${esc(p.id)}" aria-label="Rôle de ${esc(p.email||'')}"><option value="user">Utilisateur</option><option value="admin" ${p.role==='admin'?'selected':''}>Administrateur</option></select></td></tr>`).join('')||'<tr><td colspan="5" class="muted">Aucun compte.</td></tr>'}
     </tbody></table></div></div>
-   <div class="panel" style="margin-top:16px"><div class="sec-h"><h2>Paiement Revolut</h2></div><p style="margin:0 0 10px">À faire une seule fois (et après un passage du mode test au mode réel) : crée chez Revolut le plan à ${PRIX} par mois et l’adresse qui reçoit les paiements.</p><button class="btn ghost" id="admInst">Installer l’abonnement chez Revolut</button><p class="gmsg" id="gMsg"></p></div>`;
-  $('admRef').onclick=renderAdmin;
+   <div class="panel" style="margin-top:16px"><div class="sec-h"><h2>Paiement Revolut</h2></div><p style="margin:0 0 10px">À faire une seule fois (puis à nouveau après le passage du mode test au mode réel) : enregistre chez Revolut l’adresse qui signale les paiements de ${PRIX}.</p><button class="btn ghost" id="admInst">Installer le paiement Revolut</button><p class="gmsg" id="gMsg"></p></div>`;
+  $('admRef').onclick=renderAdmin;$('admOut').onclick=logout;
   $('admQ').oninput=e=>{ADM.q=e.target.value;const pos=e.target.selectionStart;drawAdmin();const i=$('admQ');i.focus();i.setSelectionRange(pos,pos)};
   document.querySelectorAll('[data-free]').forEach(b=>b.onchange=()=>admSet(b.dataset.free,{free_access:b.checked}));
   document.querySelectorAll('[data-role]').forEach(b=>b.onchange=async()=>{if(b.value==='admin'&&!await confirmBox('Donner les droits d’administrateur à ce compte ?')){b.value='user';return}admSet(b.dataset.role,{role:b.value})});
-  $('admInst').onclick=async()=>{gMsg('Installation…');try{const {data,error}=await sb.functions.invoke('abonnement',{body:{action:'installer'}});if(error){let m='';try{m=(await error.context.json()).error}catch(e2){}throw new Error(m||'Échec')}gMsg('C’est prêt : le plan et le webhook sont créés chez Revolut.')}catch(e){gMsg(e.message)}};
+  $('admInst').onclick=async()=>{gMsg('Installation…');try{const {data,error}=await sb.functions.invoke('abonnement',{body:{action:'installer'}});if(error){let m='';try{m=(await error.context.json()).error}catch(e2){}throw new Error(m||'Échec')}gMsg('C’est prêt : Revolut signalera chaque paiement à l’appli.')}catch(e){gMsg(e.message)}};
 }
 async function admSet(id,patch){const {error}=await sb.from('profiles').update(patch).eq('id',id);if(error){toast(/administrateur/.test(error.message)?'Il doit rester au moins un administrateur.':'Modification refusée');}else toast('Enregistré');renderAdmin()}
 
@@ -686,6 +683,7 @@ function route(){
   $('v-loading').hidden=true;
   VIEWS.forEach(x=>$('v-'+x).hidden=x!==v);
   document.querySelectorAll('#nav a').forEach(a=>{if(a.getAttribute('href')==='#'+v){a.setAttribute('aria-current','page');$('pageTitle').textContent=a.textContent.trim()}else a.removeAttribute('aria-current')});
+  if(v==='admin')$('pageTitle').textContent='Administration';
   closeMenu();
   S.view=v;refresh();
 }
@@ -703,7 +701,7 @@ function refresh(){
   if(S.view==='analyse')renderAnalyse();
   if(S.view==='modele')renderTpls();
   if(S.view==='compte')renderCompte();
-  if(S.view==='admin'&&S.mode==='cloud')renderAdmin();
+  if(S.view==='admin'){if(S.mode==='cloud'&&C.profile?.role==='admin')renderAdmin();else location.hash='#accueil'}
   if(S.view==='tableau')renderDash();
   if(S.view==='cours')renderCours();
   if(S.view==='echeances')renderEch();
