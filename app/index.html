@@ -250,6 +250,7 @@ td input{min-height:36px;padding:6px 8px}
 .gmsg{min-height:1.2em;color:var(--acc2);margin:12px 0 0;font-size:15px}
 .gperks{margin:12px 0 18px;padding-left:20px;display:grid;gap:4px}
 .dot{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;min-height:0;min-width:0;cursor:text}
+.gpay{display:grid;gap:10px}.gcard .btn.pp:not(.ghost),.btn.pp:not(.ghost){background:#ffc439;color:#111}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script><link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
@@ -500,7 +501,7 @@ async function afterLogin(user){
   C.adminCode='';
   if(C.adminMode){C.adminMode=false;if(C.profile.role!=='admin'){try{await sb.auth.signOut()}catch(e){}C.profile=null;C.adminMode=true;return gate('connexion','Mot de passe administrateur incorrect.')}cacheAccess(C.profile);await cloudStart();location.hash='#admin';return}
   if(!hasAccess(C.profile)){
-    if(C.profile.order_id){try{const {data}=await sb.functions.invoke('abonnement',{body:{action:'statut'}});if(data)Object.assign(C.profile,data)}catch(e){}}
+    if(C.profile.order_id||C.profile.paypal_order_id){try{const {data}=await sb.functions.invoke('abonnement',{body:{action:'statut'}});if(data)Object.assign(C.profile,data)}catch(e){}}
     if(!hasAccess(C.profile))return gate('abonnement');
   }
   cacheAccess(C.profile);
@@ -526,6 +527,7 @@ function cloudPush(now){
   }).catch(()=>setSync('Pas de connexion : enregistré sur cet appareil',true))},now?0:1500);
 }
 addEventListener('online',()=>{if(S.mode==='cloud')cloudPush(true)});
+let lastAuto=0;addEventListener('focus',()=>{if(S.mode==='gate'&&$('gCheck')&&Date.now()-lastAuto>8000){lastAuto=Date.now();$('gCheck').click()}});
 
 /* écran de connexion / inscription / achat */
 function gate(view,msg){
@@ -550,15 +552,15 @@ function gate(view,msg){
     nouveau:`<h2>Nouveau mot de passe</h2><form id="gForm" class="gf"><label for="gPass">Nouveau mot de passe</label><input id="gPass" type="password" autocomplete="new-password" required minlength="8"><button class="btn">Enregistrer</button></form>`,
     abonnement:`<h2>Accès à vie</h2><p>Ton compte est prêt. Pour utiliser Mon parcours, achète l’<strong>accès à vie pour ${PRIX}</strong>, en un seul paiement.</p>
       <ul class="gperks"><li>Tous tes cours, ton PAE et tes syllabus</li><li>Exercices, vidéos, examens blancs</li><li>Horaire, échéances, analyse et rattrapage</li><li>Tes données sur le site, ton PC et ton téléphone</li></ul>
-      <button class="btn" id="gPay">Payer ${PRIX} avec Revolut</button>
-      <p class="muted" style="font-size:14px">Paiement unique et sécurisé par Revolut (carte, Apple Pay, Google Pay, Revolut Pay). Pas d’abonnement : rien d’autre ne sera prélevé. Toutes les mises à jour sont incluses.</p>
+      <div class="gpay"><button class="btn" id="gPay" data-pay="revolut">Payer ${PRIX} avec Revolut</button><button class="btn pp" id="gPayPal" data-pay="paypal">Payer ${PRIX} avec PayPal</button></div>
+      <p class="muted" style="font-size:14px">Paiement unique et sécurisé. Revolut : carte bancaire, Apple Pay, Google Pay, Revolut Pay. PayPal : compte PayPal ou carte. Pas d’abonnement, rien d’autre ne sera prélevé, et toutes les mises à jour sont incluses.</p>
       <p class="gl"><button class="lk" id="gCheck">J’ai payé : vérifier</button> · <button class="lk" id="gOut">Se déconnecter</button></p>`
   };
   $('gBox').innerHTML=forms[view]+`<p class="gmsg" id="gMsg" role="status">${esc(msg||'')}</p>`;
   g.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{if(b.dataset.g!=='connexion')C.adminMode=false;gate(b.dataset.g)});
   if($('gDot'))$('gDot').onclick=()=>{C.adminMode=!C.adminMode;gate('connexion')};
   const f=$('gForm');if(f){f.onsubmit=e=>{e.preventDefault();gateSubmit(view)};setTimeout(()=>f.querySelector('input')?.focus(),30)}
-  if($('gPay'))$('gPay').onclick=startPayment;
+  g.querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>startPayment(b.dataset.pay));
   if($('gCheck'))$('gCheck').onclick=async()=>{gMsg('Vérification…');try{const {data,error}=await sb.functions.invoke('abonnement',{body:{action:'statut'}});if(error)throw error;Object.assign(C.profile,data);if(hasAccess(C.profile)){cacheAccess(C.profile);toast('Accès à vie activé. Bienvenue !');cloudStart()}else gMsg('Le paiement n’est pas encore confirmé. Attends un instant puis réessaie.')}catch(e){gMsg('Vérification impossible pour le moment.')}};
   if($('gOut'))$('gOut').onclick=logout;
 }
@@ -584,19 +586,19 @@ function authMsg(e){const m=String(e?.message||e||'');
   if(/rate|too many/i.test(m))return 'Trop d’essais. Attends quelques minutes.';
   if(/fetch|network/i.test(m))return 'Pas de connexion internet.';
   return 'Une erreur est survenue. Réessaie.'}
-async function startPayment(){
-  const b=$('gPay')||$('acPay');if(b)b.disabled=true;gMsg('Préparation du paiement…');
-  try{const {data,error}=await sb.functions.invoke('abonnement',{body:{action:'payer'}});
+async function startPayment(fournisseur){
+  const bs=[...document.querySelectorAll('[data-pay]')];bs.forEach(b=>b.disabled=true);gMsg('Préparation du paiement…');
+  try{const {data,error}=await sb.functions.invoke('abonnement',{body:{action:'payer',fournisseur:fournisseur==='paypal'?'paypal':'revolut'}});
     if(error){let m='';try{m=(await error.context.json()).error}catch(e2){}throw new Error(m||'Le paiement n’a pas pu démarrer.')}
     if(!data?.url||!/^https:\/\//.test(data.url))throw new Error('Le paiement n’a pas pu démarrer.');
-    if(NATIVE){openExt(data.url);gMsg('La page de paiement Revolut s’est ouverte. Une fois payé, reviens ici et clique sur « J’ai payé : vérifier ».')}else location.assign(data.url);
-  }catch(e){gMsg(e.message);toast(e.message)}finally{if(b)b.disabled=false}
+    if(NATIVE){openExt(data.url);gMsg('La page de paiement s’est ouverte. Une fois payé, reviens ici et clique sur « J’ai payé : vérifier ».')}else location.assign(data.url);
+  }catch(e){gMsg(e.message);toast(e.message)}finally{bs.forEach(b=>b.disabled=false)}
 }
 async function logout(){try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(ACC);localStorage.removeItem(LS)}catch(e){}S.courses={};location.hash='';location.reload()}
 
 /* Mon compte */
 function subLabel(p){if(p.role==='admin')return 'Administrateur (accès complet)';if(p.free_access)return 'Accès offert';
-  if(p.lifetime)return 'Accès à vie'+(p.paid_at?' · payé le '+new Date(p.paid_at).toLocaleDateString('fr-BE'):'');return p.order_id?'Paiement en attente':'Pas encore acheté'}
+  if(p.lifetime)return 'Accès à vie'+(p.paid_at?' · payé le '+new Date(p.paid_at).toLocaleDateString('fr-BE'):'')+(p.pay_provider?' ('+(p.pay_provider==='paypal'?'PayPal':'Revolut')+')':'');return p.order_id||p.paypal_order_id?'Paiement en attente':'Pas encore acheté'}
 function renderCompte(){
   const el=$('v-compte');if(!C.profile){el.innerHTML='<div class="panel"><p>Compte non connecté.</p></div>';return}
   const p=C.profile;
@@ -604,10 +606,10 @@ function renderCompte(){
     <p style="margin:0 0 6px"><strong>${esc(C.user.email||'')}</strong></p><p class="muted" style="margin:0 0 14px">Inscrit le ${new Date(p.created_at).toLocaleDateString('fr-BE')}</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="acPw">Changer de mot de passe</button><button class="btn ghost" id="acOut">Se déconnecter</button></div></div>
    <div class="panel"><div class="sec-h"><h2>Accès</h2></div><p style="margin:0 0 14px">${esc(subLabel(p))}</p>
-    ${hasAccess(p)?'<p class="muted" style="font-size:14px;margin:0">Paiement unique : aucun autre montant ne sera prélevé, et les mises à jour sont incluses.</p>':`<button class="btn" id="acPay">Acheter l’accès à vie · ${PRIX}</button>`}<p class="gmsg" id="gMsg"></p></div></div>`;
+    ${hasAccess(p)?'<p class="muted" style="font-size:14px;margin:0">Paiement unique : aucun autre montant ne sera prélevé, et les mises à jour sont incluses.</p>':`<div class="gpay"><button class="btn" data-pay="revolut">Acheter avec Revolut · ${PRIX}</button><button class="btn pp" data-pay="paypal">Acheter avec PayPal · ${PRIX}</button></div>`}<p class="gmsg" id="gMsg"></p></div></div>`;
   $('acOut').onclick=logout;
   $('acPw').onclick=async()=>{try{await sb.auth.resetPasswordForEmail(C.user.email,{redirectTo:SITE+'/app/'});toast('E-mail envoyé pour changer ton mot de passe')}catch(e){toast('Envoi impossible pour le moment')}};
-  if($('acPay'))$('acPay').onclick=startPayment;
+  document.querySelectorAll('#v-compte [data-pay]').forEach(b=>b.onclick=()=>startPayment(b.dataset.pay));
 }
 
 /* Administration */
