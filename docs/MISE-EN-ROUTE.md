@@ -3,7 +3,7 @@
 Mon parcours utilise :
 
 - **Supabase** pour la base de données : les comptes, le rôle administrateur, les accès payés et les données de chaque utilisateur ;
-- **Revolut Business** (API Merchant) pour encaisser le paiement unique de 19,99 €, qui donne l'accès à vie.
+- **Revolut Business** (API Merchant) et **PayPal** pour encaisser le paiement unique de 19,99 €, qui donne l'accès à vie. L'utilisateur choisit l'un ou l'autre.
 
 Tant que l'appli ne connaît pas l'adresse Supabase, elle fonctionne comme avant, sans compte. Le blocage (paiement obligatoire) commence dès que l'adresse et la clé publique sont ajoutées dans `www/index.html` (constante `CLOUD`).
 
@@ -38,6 +38,31 @@ Le workflow crée les tables et la sécurité, règle les adresses du site et d�
 Pour le paiement, ajoute plus tard le secret `REVOLUT_SECRET_KEY` et la variable `REVOLUT_ENV` (`sandbox`, puis `production`), puis relance le workflow. Pour réactiver la confirmation par e-mail (après avoir branché un service d'e-mail), crée la variable `CONFIRMER_EMAIL` = `true`.
 
 **Ne colle jamais ces secrets dans une conversation ou un fichier du dépôt.**
+
+## 3 bis. Sans jeton : tout faire depuis le tableau de bord Supabase
+
+Si la création d'un jeton d'accès n'est pas possible :
+
+1. **Base** : colle [`supabase/base-mon-parcours.sql`](../supabase/base-mon-parcours.sql) dans *SQL Editor*, puis clique sur *Run*. Ce fichier peut être relancé sans risque après chaque mise à jour.
+2. **Fonctions** : dans *Edge Functions > Deploy a new function > Via Editor*, crée deux fonctions et colle le fichier complet correspondant :
+   - `abonnement` : [`supabase/tableau-de-bord/abonnement.ts`](../supabase/tableau-de-bord/abonnement.ts)
+   - `revolut-webhook` : [`supabase/tableau-de-bord/revolut-webhook.ts`](../supabase/tableau-de-bord/revolut-webhook.ts). Dans ses réglages, désactive **Verify JWT**, car c'est Revolut qui l'appelle.
+3. **Secrets** : dans *Edge Functions > Secrets*, ajoute :
+
+   | Nom | Valeur |
+   |---|---|
+   | `SITE_URL` | `https://kevperfect.github.io/mon-parcours` |
+   | `REVOLUT_SECRET_KEY` et `REVOLUT_ENV` | clé Revolut, et `sandbox` puis `production` |
+   | `PAYPAL_CLIENT_ID`, `PAYPAL_SECRET` et `PAYPAL_ENV` | identifiants PayPal, et `sandbox` puis `production` |
+
+## PayPal
+
+1. Connecte-toi sur [developer.paypal.com](https://developer.paypal.com) avec ton compte PayPal. Il faut un compte **Business** pour encaisser en réel.
+2. *Apps & Credentials* : en mode **Sandbox**, crée une app (*Create App*, type *Merchant*), puis copie le **Client ID** et le **Secret**.
+3. Mets-les dans les secrets `PAYPAL_CLIENT_ID` et `PAYPAL_SECRET`, avec `PAYPAL_ENV` = `sandbox`. Teste avec un compte acheteur de test, que tu trouves dans *Sandbox > Accounts*.
+4. Pour encaisser en réel : refais l'étape 2 en mode **Live**, remplace les deux secrets et mets `PAYPAL_ENV` = `production`.
+
+Après le paiement, l'appli vérifie elle-même la commande auprès de PayPal et encaisse le paiement approuvé. Il n'y a pas de webhook PayPal à configurer.
 
 ## 4. L'appli
 

@@ -65,8 +65,12 @@ jobs:
         env:
           REVOLUT_SECRET_KEY: ${{ secrets.REVOLUT_SECRET_KEY }}
           REVOLUT_ENV: ${{ vars.REVOLUT_ENV || 'sandbox' }}
+          PAYPAL_CLIENT_ID: ${{ secrets.PAYPAL_CLIENT_ID }}
+          PAYPAL_SECRET: ${{ secrets.PAYPAL_SECRET }}
+          PAYPAL_ENV: ${{ vars.PAYPAL_ENV || 'sandbox' }}
         run: |
-          args="REVOLUT_ENV=$REVOLUT_ENV SITE_URL=$SITE"
+          args="REVOLUT_ENV=$REVOLUT_ENV PAYPAL_ENV=$PAYPAL_ENV SITE_URL=$SITE"
           if [ -n "$REVOLUT_SECRET_KEY" ]; then args="$args REVOLUT_SECRET_KEY=$REVOLUT_SECRET_KEY"; fi
+          if [ -n "$PAYPAL_CLIENT_ID" ]; then args="$args PAYPAL_CLIENT_ID=$PAYPAL_CLIENT_ID PAYPAL_SECRET=$PAYPAL_SECRET"; fi
           supabase secrets set --project-ref "$PROJECT_REF" $args
           supabase functions deploy --project-ref "$PROJECT_REF" --use-api

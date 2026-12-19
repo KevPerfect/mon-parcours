@@ -29,7 +29,7 @@ Les fichiers prêts à installer se trouvent dans la page [Releases](../../relea
 - Fiche de cours en onglets : Infos, Syllabus, Exercices, Vidéos, Examens
 - Type de cours : théorique, pratique (projet) ou mixte ; étapes de projet et questions de défense pour les cours pratiques
 - Exercices avec corrigés, vidéos explicatives animées et commentées à voix haute, sujets d'examen blancs avec barème et chrono, générés à partir du syllabus
-- Comptes (inscription, connexion), accès à vie à 19,99 € payé une seule fois avec Revolut, espace administrateur discret : voir [docs/MISE-EN-ROUTE.md](docs/MISE-EN-ROUTE.md)
+- Comptes (inscription, connexion), accès à vie à 19,99 € payé une seule fois avec Revolut ou PayPal, espace administrateur discret : voir [docs/MISE-EN-ROUTE.md](docs/MISE-EN-ROUTE.md)
 - Cours hors PAE en filière libre, avec leur quadrimestre (Q1, Q2, annuel), sans effet sur les totaux du PAE
 - Session de rattrapage (Q3) : un cours sous 10/20 y passe automatiquement, examen en août
 - Horaire des cours connecté par un lien iCal (.ics / webcal), synchronisé automatiquement
