@@ -667,7 +667,7 @@ async function boot(){
     const first=S.mode!=='db';
     S.mode='db';
     const next={};
-    for(const d of snap.docs){const v=d.data();if(v.kind==='settings'){if(!pending.settings)Object.assign(S.settings,v)}else if(v.kind==='horaire'){if(!pending.horaire)S.horaire={url:v.url||'',events:Array.isArray(v.events)?v.events:[],synced:v.synced||0}}else if(v.kind==='course'){next[d.id]=pending[d.id]&&S.courses[d.id]?S.courses[d.id]:{...v}}}
+    for(const d of snap.docs){const v=d.data();if(v.kind==='settings'){if(!pending.settings)Object.assign(S.settings,v)}else if(v.kind==='horaire'){if(!pending.horaire)S.horaire={url:v.url||'',events:Array.isArray(v.events)?v.events:[],synced:v.synced||0}}else if(v.kind==='course'){const cur=S.courses[d.id];if(cur&&pending[d.id])next[d.id]=cur;else if(cur){for(const k of Object.keys(cur))if(!(k in v))delete cur[k];Object.assign(cur,v);next[d.id]=cur}else next[d.id]={...v}}}
     for(const k in S.courses)if(pending[k]&&!next[k])next[k]=S.courses[k];
     S.courses=next;
     setSync(snap.metadata.fromCache?'Hors ligne, données en cache':'Synchronisé sur tous tes appareils');
