@@ -1,6 +1,6 @@
-// Reçoit les événements de Revolut et met à jour l'abonnement dans la base.
+// Reçoit les événements de Revolut (paiements) et ouvre l'accès à vie dans la base.
 // La signature (HMAC-SHA256 de "v1.{horodatage}.{corps}") est vérifiée avant tout traitement.
-import { getConfig, revolut, syncSubscription } from "../_shared/commun.ts";
+import { getConfig, syncOrder } from "../_shared/commun.ts";
 
 const enc = new TextEncoder();
 async function hmacHex(secret: string, msg: string) {
@@ -27,13 +27,9 @@ Deno.serve(async (req) => {
 
   try {
     const ev = JSON.parse(body);
-    // On ne se fie pas au contenu de l'événement : on relit l'abonnement chez Revolut
-    let subId = ev.subscription_id ?? ev.subscription?.id ?? ev.order?.subscription_data?.subscription_id ?? ev.subscription_data?.subscription_id;
-    if (!subId && ev.order_id) {
-      const order = await revolut(`/api/orders/${encodeURIComponent(ev.order_id)}`).catch(() => null);
-      subId = order?.subscription_data?.subscription_id;
-    }
-    if (subId) await syncSubscription(String(subId));
+    // On ne se fie pas au contenu de l'événement : on relit la commande chez Revolut
+    const orderId = ev.order_id ?? ev.order?.id;
+    if (orderId) await syncOrder(String(orderId));
     return new Response(JSON.stringify({ recu: true }), { headers: { "Content-Type": "application/json" } });
   } catch (e) {
     console.error(e);

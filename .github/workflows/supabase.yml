@@ -1,6 +1,6 @@
 name: Déployer la base de données
 
-# Envoie la base (tables, sécurité) et les fonctions de paiement vers Supabase.
+# Envoie la base (tables, sécurité) et les fonctions de paiement (accès à vie, Revolut) vers Supabase.
 # Secrets à créer dans GitHub (Settings > Secrets and variables > Actions) :
 #   SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_REF, SUPABASE_DB_PASSWORD, REVOLUT_SECRET_KEY
 # Variable (onglet Variables) : REVOLUT_ENV = sandbox (test) ou production (paiements réels)

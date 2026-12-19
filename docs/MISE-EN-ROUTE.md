@@ -1,11 +1,11 @@
-# Mise en route : comptes et abonnement à 2 €/mois
+# Mise en route : comptes et accès à vie à 19,99 €
 
 Mon parcours utilise :
 
-- **Supabase** pour la base de données : les comptes, le rôle administrateur, les abonnements et les données de chaque utilisateur ;
-- **Revolut Business** (API Merchant) pour encaisser l'abonnement mensuel.
+- **Supabase** pour la base de données : les comptes, le rôle administrateur, les accès payés et les données de chaque utilisateur ;
+- **Revolut Business** (API Merchant) pour encaisser le paiement unique de 19,99 €, qui donne l'accès à vie.
 
-Tant que l'appli ne connaît pas l'adresse Supabase, elle fonctionne comme avant, sans compte. Le blocage par abonnement commence dès que l'adresse et la clé publique sont ajoutées dans `www/index.html` (constante `CLOUD`).
+Tant que l'appli ne connaît pas l'adresse Supabase, elle fonctionne comme avant, sans compte. Le blocage (paiement obligatoire) commence dès que l'adresse et la clé publique sont ajoutées dans `www/index.html` (constante `CLOUD`).
 
 L'appli Claude (artifact) n'est pas concernée : elle reste ton outil personnel.
 
@@ -19,12 +19,12 @@ L'appli Claude (artifact) n'est pas concernée : elle reste ton outil personnel.
    - **Redirect URLs** : ajoute `https://kevperfect.github.io/mon-parcours/merci.html` et `https://kevperfect.github.io/mon-parcours/app/`
 5. *Account (en haut à droite) > Access Tokens* : crée un jeton pour le déploiement automatique.
 
-> Sur l'offre gratuite, Supabase met le projet en pause après une semaine sans aucune visite. Il suffit de le relancer depuis le tableau de bord. Dès qu'il y a des abonnés, l'activité suffit à l'éviter.
+> Sur l'offre gratuite, Supabase met le projet en pause après une semaine sans aucune visite. Il suffit de le relancer depuis le tableau de bord. Dès qu'il y a des utilisateurs, l'activité suffit à l'éviter.
 
 ## 2. Revolut Business
 
 1. Il faut un compte **Revolut Business**, avec l'activité *Merchant* (paiements en ligne) activée.
-   En Belgique, vendre un abonnement demande en principe un numéro d'entreprise (statut d'étudiant-indépendant).
+   En Belgique, vendre l'appli demande en principe un numéro d'entreprise (statut d'étudiant-indépendant).
 2. Dans Revolut Business : *Merchant > API* (ou *APIs > Merchant API*), copie la **clé secrète de test (Sandbox)**. Commence en test pour vérifier que tout marche sans vrai paiement.
 
 ## 3. GitHub : secrets du dépôt
@@ -51,30 +51,30 @@ Ensuite : *Actions > Déployer la base de données > Run workflow*. Le workflow 
    ```sql
    update public.profiles set role = 'admin' where email = 'ton.adresse@exemple.be';
    ```
-4. Dans l'appli : *Menu ☰ > Administration > Installer l'abonnement chez Revolut*. Cela crée chez Revolut le plan à 2 €/mois et l'adresse qui reçoit les paiements.
+4. Pour ouvrir l'administration, va sur l'écran de connexion et clique sur le **point final** de la phrase « Connecte-toi pour retrouver ton parcours. ». Le titre devient « Administration ». Connecte-toi avec ton compte, puis clique sur *Installer le paiement Revolut* : Revolut signalera alors chaque paiement à l'appli.
 
 ## 5. Tester puis passer en réel
 
-1. Crée un second compte de test et abonne-toi avec une [carte de test Revolut](https://developer.revolut.com/docs/guides/merchant/get-started/test-implementation/test-cards). Vérifie que l'appli se débloque, puis teste la résiliation dans *Mon compte*.
+1. Crée un second compte de test et paie avec une [carte de test Revolut](https://developer.revolut.com/docs/guides/merchant/get-started/test-implementation/test-cards). Vérifie que l'appli se débloque et que *Mon compte* affiche « Accès à vie ».
 2. Pour encaisser pour de vrai :
    - remplace `REVOLUT_SECRET_KEY` par la clé de production ;
    - mets `REVOLUT_ENV` à `production` ;
    - relance *Déployer la base de données* ;
-   - clique à nouveau sur *Installer l'abonnement chez Revolut*.
+   - clique à nouveau sur *Installer le paiement Revolut*.
 
 ## Ce que fait l'administrateur
 
-Le menu *Administration* donne accès à :
+L'administration n'apparaît pas dans le menu. On l'ouvre par le point final de la phrase de l'écran de connexion. Seul un compte administrateur peut y entrer. Elle donne accès à :
 
-- la liste des comptes, leur date d'inscription et l'état de leur abonnement ;
-- le nombre d'abonnés actifs et le revenu mensuel brut ;
+- la liste des comptes, leur date d'inscription et leur accès ;
+- le nombre d'accès à vie payés et le revenu total brut ;
 - l'**accès offert**, une case à cocher qui donne l'accès sans payer ;
 - le rôle *Administrateur*, à donner à un autre compte. Il reste toujours au moins un administrateur.
 
 ## Sécurité
 
 - La base refuse à un utilisateur de lire ou d'écrire les données d'un autre compte.
-- Elle refuse aussi de modifier son propre abonnement.
-- Sans abonnement valide, la base refuse aussi les données : le blocage ne dépend donc pas seulement de l'appli.
-- Seules les fonctions serveur, avec la clé de service, peuvent changer un abonnement. Elles le font après vérification chez Revolut.
+- Elle refuse aussi de modifier son propre accès.
+- Sans accès valide, la base refuse aussi les données : le blocage ne dépend donc pas seulement de l'appli.
+- Seules les fonctions serveur, avec la clé de service, peuvent ouvrir l'accès à vie. Elles le font après avoir vérifié chez Revolut que la commande est payée.
 - Les événements de Revolut sont vérifiés par signature (HMAC-SHA256) avant d'être pris en compte.

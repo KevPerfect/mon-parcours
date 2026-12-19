@@ -1,5 +1,5 @@
 // Mon parcours : fonctions partagées (conception : Kev Perfect)
-// Paiement : API Merchant de Revolut Business (abonnements).
+// Paiement : API Merchant de Revolut Business (paiement unique, accès à vie).
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 
 // Client avec la clé de service : contourne la sécurité des lignes, à n'utiliser que côté serveur
@@ -64,28 +64,15 @@ export async function setConfig(key: string, value: string) {
   if (error) throw error;
 }
 
-// Fin de période : on prend la date que Revolut donne si elle existe, sinon un mois après le dernier paiement (+ 3 jours de marge)
-function periodEnd(sub: Record<string, any>): string | null {
-  const cands = [sub?.current_cycle?.end_date, sub?.current_cycle?.ends_at, sub?.active_cycle?.end_date, sub?.current_period_end, sub?.next_billing_date, sub?.next_cycle_start_date, sub?.billing_cycle?.end_date];
-  for (const c of cands) { const d = c ? new Date(c) : null; if (d && !isNaN(+d)) return new Date(+d + 3 * 864e5).toISOString(); }
-  return null;
-}
-
-// Recopie l'état d'un abonnement Revolut dans le profil
-export async function syncSubscription(subId: string) {
-  const sub = await revolut(`/api/subscriptions/${encodeURIComponent(subId)}`);
-  const state = String(sub.state ?? "pending").toLowerCase();
-  const { data: p } = await admin.from("profiles").select("id, sub_end").eq("sub_id", subId).maybeSingle();
-  if (!p) return null;
-  let end = periodEnd(sub);
-  if (!end && state === "active") {
-    // pas de date fournie : un mois à partir d'aujourd'hui, sans jamais raccourcir une période déjà payée
-    const month = new Date(); month.setMonth(month.getMonth() + 1); month.setDate(month.getDate() + 3);
-    end = p.sub_end && new Date(p.sub_end) > month ? p.sub_end : month.toISOString();
+// Relit une commande Revolut et, si elle est payée, ouvre l'accès à vie du compte concerné
+export async function syncOrder(orderId: string) {
+  const order = await revolut(`/api/orders/${encodeURIComponent(orderId)}`);
+  const state = String(order.state ?? "").toLowerCase();
+  const { data: p } = await admin.from("profiles").select("id, lifetime").eq("order_id", orderId).maybeSingle();
+  if (!p) return { state, lifetime: false };
+  if (state === "completed" && !p.lifetime) {
+    const { error } = await admin.from("profiles").update({ lifetime: true, paid_at: new Date().toISOString() }).eq("id", p.id);
+    if (error) throw error;
   }
-  const update: Record<string, unknown> = { sub_status: state };
-  if (end) update.sub_end = end;
-  const { error } = await admin.from("profiles").update(update).eq("id", p.id);
-  if (error) throw error;
-  return { state, end: end ?? p.sub_end };
+  return { state, lifetime: p.lifetime || state === "completed" };
 }
