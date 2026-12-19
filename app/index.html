@@ -470,7 +470,7 @@ async function idbDel(k){try{const d=await idb();d.transaction('f','readwrite').
 
 /* ---------- comptes, accès à vie et administration (Supabase + Revolut) ---------- */
 // Adresse et clé publique du projet Supabase (la clé « anon » est faite pour être dans l'appli ; la sécurité est dans la base).
-const CLOUD={url:'',anon:''};
+const CLOUD={url:'https://rzgdfwyzuyzevwiymzxm.supabase.co',anon:'sb_publishable_r8tVArlZhvuxBAPTAn5FzA_jp3VsSP4'};
 const SITE='https://kevperfect.github.io/mon-parcours';
 const PRIX='19,99 €';
 const PAYWALL=!!CLOUD.url&&!window.claude?.use;
