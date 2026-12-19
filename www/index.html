@@ -236,6 +236,7 @@ td input{min-height:36px;padding:6px 8px}
 .vp .btn:not(.ghost){background:#22d3ee;color:#041318}.vp .btn.ghost{color:#ececf4;border-color:#33334d}
 @media(prefers-reduced-motion:reduce){.vp .scene,.vp .stage::before{animation:none}}
 .pill.lib{background:#22d3ee22;color:var(--acc2);border:1px solid var(--acc2)}
+.nlm{flex-basis:100%;background:var(--soft);border-radius:12px;padding:12px 14px}.nlm ol{margin:0;padding-left:20px;display:grid;gap:12px}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
 <header><div class="wrap">
@@ -815,6 +816,12 @@ function renderDrawer(){
   // vidéos
   on('[data-vgen]',b=>b.onclick=()=>generate(c,'videos',b,+b.dataset.vgen<0?'':c.chapitres[+b.dataset.vgen]?.t||''));
   on('[data-vplay]',b=>b.onclick=()=>{const v=c.videos.find(v=>v.id===b.dataset.vplay);if(v)playVideo(c,v)});
+  on('[data-nlm]',b=>b.onclick=()=>{const k=c.id+'|'+b.dataset.nlm;S.nlm=S.nlm===k?null:k;renderDrawer();dr.querySelector(`[data-nlm="${b.dataset.nlm}"]`)?.focus()});
+  on('[data-nlmgo]',b=>b.onclick=()=>openExt(NLM));
+  on('[data-nlmsyl]',b=>b.onclick=()=>openSyl(c));
+  on('[data-nlmcp]',b=>b.onclick=()=>copyText(dr.querySelector('[data-nlmp]').value).then(ok=>toast(ok?'Consigne copiée : colle-la dans NotebookLM':'Sélectionne la consigne et copie-la (Ctrl+C)')));
+  on('[data-nlmf]',f=>f.onsubmit=e=>{e.preventDefault();const u=f.querySelector('input').value.trim();if(!/^https:\/\/\S+$/.test(u)){toast('Colle le lien complet de la vidéo (il commence par https://)');return}c.nlm||={};c.nlm[f.dataset.nlmf]=u.slice(0,600);S.nlm=null;persist(c.id);renderDrawer();toast('Vidéo NotebookLM enregistrée')});
+  on('[data-nlmdel]',b=>b.onclick=()=>{delete c.nlm[b.dataset.nlmdel];persist(c.id);renderDrawer()});
   on('[data-vdel]',b=>b.onclick=()=>{c.videos=c.videos.filter(v=>v.id!==b.dataset.vdel);persist(c.id);renderDrawer()});
   // examens
   if($('gExam'))$('gExam').onclick=()=>generate(c,'examens',$('gExam'),'');
@@ -898,11 +905,22 @@ function tabExos(c){
     <form id="xForm" style="display:grid;gap:8px;margin-top:14px"><label for="xQ" style="margin:0">Ajouter mon exercice</label><textarea id="xQ" rows="2" placeholder="Énoncé (par ex. un exercice vu au TP)"></textarea><input id="xR" placeholder="Réponse ou corrigé (facultatif)" aria-label="Réponse"><div class="addrow" style="margin:0">${pr?`<select id="xK" aria-label="Catégorie"><option value="exo">Exercice</option><option value="etape">Étape du projet</option></select>`:''}<button class="btn small">Ajouter</button></div></form>
    </div>`;
 }
+const NLM='https://notebooklm.google.com/';
+function nlmPrompt(c,h){return `Réalise en français une vidéo explicative pour un étudiant universitaire belge qui prépare son examen${h?`, sur le chapitre « ${h} »`:''} du cours « ${c.nom} »${ctype(c)!=='theorique'?' (cours '+CTYPES[ctype(c)].toLowerCase()+')':''}. Appuie-toi uniquement sur le syllabus. Commence par les notions clés et leurs définitions, donne des exemples concrets, signale les erreurs fréquentes et termine par ce qu’il faut retenir pour l’examen.`}
 function tabVideos(c){
-  const row=(h,i)=>{const v=c.videos.find(v=>v.chap===h);return `<li><div style="flex:1 1 180px"><strong>${esc(h||'Tout le cours')}</strong>${v?`<div class="muted" style="font-size:14px">${v.scenes.length} scènes · environ ${Math.max(1,Math.round(v.scenes.reduce((s,x)=>s+String(x.texte).split(/\s+/).length,0)/150))} min</div>`:''}</div><span class="vbtns">${v?`<button class="btn small" data-vplay="${esc(v.id)}">▶ Regarder</button><button class="btn ghost small" data-vgen="${i}">Refaire</button>`:`<button class="btn small" data-vgen="${i}">Créer la vidéo</button>`}<a class="btn ghost small" href="https://www.youtube.com/results?search_query=${encodeURIComponent((h||'')+' '+c.nom)}" target="_blank" rel="noopener" aria-label="Chercher sur YouTube : ${esc(h||c.nom)}">YouTube</a></span></li>`};
+  c.nlm||={};
+  const row=(h,i)=>{const v=c.videos.find(v=>v.chap===h),u=c.nlm[h||'*'],open=S.nlm===c.id+'|'+i;
+    return `<li><div style="flex:1 1 180px"><strong>${esc(h||'Tout le cours')}</strong><div class="muted" style="font-size:14px">${u?'Vidéo NotebookLM enregistrée':'Pas encore de vidéo NotebookLM'}${v?' · vidéo rapide : '+v.scenes.length+' scènes':''}</div></div>
+    <span class="vbtns">${u?`<a class="btn small" href="${esc(u)}" target="_blank" rel="noopener">▶ Vidéo NotebookLM</a>`:''}<button class="btn ${u?'ghost ':''}small" data-nlm="${i}" aria-expanded="${open}">${u?'Modifier':'Créer avec NotebookLM'}</button>
+    ${v?`<button class="btn ghost small" data-vplay="${esc(v.id)}">▶ Vidéo rapide</button>`:`<button class="btn ghost small" data-vgen="${i}">Vidéo rapide</button>`}<a class="btn ghost small" href="https://www.youtube.com/results?search_query=${encodeURIComponent((h||'')+' '+c.nom)}" target="_blank" rel="noopener" aria-label="Chercher sur YouTube : ${esc(h||c.nom)}">YouTube</a></span>
+    ${open?`<div class="nlm"><ol>
+      <li>Ouvre NotebookLM, crée un notebook et ajoute ${c.syllabus?'le syllabus du cours comme source':'tes supports du cours comme sources'}.<div class="vbtns" style="margin-top:6px"><button class="btn small" data-nlmgo>Ouvrir NotebookLM</button>${c.syllabus?'<button class="btn ghost small" data-nlmsyl>Ouvrir le syllabus</button>':''}</div></li>
+      <li>Dans le panneau Studio, choisis <strong>Vidéo</strong> (Video Overview), format <em>Explainer</em>, langue <em>Français</em>, et colle cette consigne dans le champ de personnalisation :<textarea readonly rows="4" data-nlmp style="margin-top:6px">${esc(nlmPrompt(c,h))}</textarea><button class="btn ghost small" data-nlmcp style="margin-top:6px">Copier la consigne</button></li>
+      <li>Quand la vidéo est prête : Partager, accès « Tous les utilisateurs disposant du lien », copie le lien et colle-le ici.<form class="addrow" data-nlmf="${esc(h||'*')}"><input type="url" placeholder="https://notebooklm.google.com/…" aria-label="Lien de la vidéo NotebookLM" value="${esc(u||'')}"><button class="btn small">Enregistrer</button>${u?'<button type="button" class="btn ghost small" data-nlmdel="'+esc(h||'*')+'">Retirer</button>':''}</form></li>
+    </ol></div>`:''}</li>`};
   return `<div class="panel">
     <div class="sec-h"><h2 style="font-size:19px">Vidéos explicatives</h2></div>
-    <p style="margin:0">Pour chaque chapitre, une vidéo animée et commentée à voix haute, écrite à partir de ton syllabus. Le bouton YouTube cherche aussi des vidéos existantes sur le sujet.</p>
+    <p style="margin:0">Crée la vidéo de chaque chapitre avec l’outil vidéo de <strong>NotebookLM</strong> (Google) à partir de ton syllabus, puis garde son lien ici pour la revoir. La génération prend souvent plusieurs minutes chez NotebookLM. En attendant, « Vidéo rapide » fait un diaporama commenté tout de suite, et YouTube cherche des vidéos existantes.</p>
     ${srcHint(c)}
    </div>
    <div class="panel"><ul class="list vlist">${row('',-1)}${c.chapitres.map((x,i)=>row(x.t,i)).join('')}</ul>
