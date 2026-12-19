@@ -1153,17 +1153,30 @@ async function readPae(f){
   catch(e){$('paeStatus').textContent='Impossible de lire ce PDF. Colle son texte à la place.'}
 }
 function parseLocal(t){
-  const out=[];const seen=new Set();
-  for(const raw of t.split(/\n/)){
-    const line=raw.replace(/\s+/g,' ').trim();
-    const m=line.match(/\b([A-Z]{2,8}[-\s]?\d{3,5}[A-Z]?)\b/);if(!m)continue;
-    const code=m[1].replace(/\s/,'');if(seen.has(code))continue;
-    let ects=null;const e=line.match(/(\d{1,2}(?:[.,]\d{1,2})?)\s*(?:ects|crédits?|credits?|cr\b)/i);if(e)ects=num(e[1]);
-    let rest=line.replace(m[0],' ');
-    if(ects==null){const n=[...rest.matchAll(/(?:^|\s)(\d{1,2}(?:[.,]\d{1,2})?)(?=\s|$)/g)].filter(x=>num(x[1])>0&&num(x[1])<=30);if(n.length){const l=n[n.length-1];ects=num(l[1]);rest=rest.slice(0,l.index)+' '+rest.slice(l.index+l[0].length)}}
-    const q=/\bannuel(le)?\b|\bQ1\s*(?:et|\+|&|-)\s*Q2\b/i.test(line)?'Annuel':/\bQ2\b|2e quadri|second quadri/i.test(line)?'Q2':/\bQ1\b|1er quadri|premier quadri/i.test(line)?'Q1':'';
-    const nom=rest.replace(/\d{1,2}(?:[.,]\d{1,2})?\s*(?:ects|crédits?|credits?|cr\b)/ig,'').replace(/\b(Q1|Q2|annuel(le)?)\b/ig,'').replace(/[|;:\t]+/g,' ').replace(/\s+/g,' ').trim();
-    seen.add(code);out.push({code,nom:nom||code,ects:ects??5,quadri:q||'Q1',titulaire:''});
+  // Lecture du PAE sans Claude : codes d'UE variés (INFO-H101, LINFO1101, MATH0001-1, UE12, B1-COM-03…)
+  const out=[],seen=new Set();
+  const isCode=w=>w.length>=4&&w.length<=18&&/^[A-Z][A-Z0-9]*(?:[-_./][A-Z0-9]+)*$/.test(w)&&(w.match(/[A-Z]/g)||[]).length>=2&&/\d/.test(w)&&!/^(?:Q[1-4]|B[1-3]|M[1-2])$/.test(w)&&!/^\d{4}[-/]\d{2,4}$/.test(w);
+  const CR=/(\d{1,2}(?:[.,]\d{1,2})?)\s*(?:ects|cr[ée]dits?|cr\b|c\b)/i;
+  const lines=t.split(/\n/).map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean);
+  const quad=l=>/\bannuel(le)?\b|\bQ1\s*(?:et|\+|&|-|\/)\s*Q2\b|\bQ1Q2\b/i.test(l)?'Annuel':/\bQ2\b|\b2e?\s*quadri|second\s+quadri|\bquadri(?:mestre)?\s*2\b/i.test(l)?'Q2':/\bQ1\b|\b1(?:er)?\s*quadri|premier\s+quadri|\bquadri(?:mestre)?\s*1\b/i.test(l)?'Q1':'';
+  const clean=s=>s.replace(new RegExp(CR.source,'ig'),' ').replace(/\b(?:1(?:er)?|2e?|premier|second|deuxi[èe]me)\s+quadri(?:mestre)?\b/ig,' ').replace(/\b(Q1|Q2|Q3|annuel(le)?|quadri(?:mestre)?\s*[12])\b/ig,' ').replace(/[|;:\t•]+/g,' ').replace(/\s+/g,' ').replace(/^[\s\-–.]+|[\s\-–.]+$/g,'').trim();
+  const pick=(line,rest)=>{let ects=null;const e=line.match(CR);if(e){ects=num(e[1])}
+    else{const n=[...rest.matchAll(/(?:^|\s)(\d{1,2}(?:[.,]\d{1,2})?)(?=\s|$)/g)].filter(x=>num(x[1])>0&&num(x[1])<=30);if(n.length){const l=n[n.length-1];ects=num(l[1]);rest=rest.slice(0,l.index)+' '+rest.slice(l.index+l[0].length)}}
+    return{ects,rest}};
+  const SKIP=/^(total|sous-total|somme|bloc|ann[ée]e|cycle|programme|page|cr[ée]dits|code|intitul|unit[ée]s? d.enseignement)\b/i;
+  for(let i=0;i<lines.length;i++){
+    const line=lines[i];const code=line.split(/[\s|;]+/).find(isCode);
+    if(code){if(seen.has(code))continue;
+      let {ects,rest}=pick(line,line.replace(code,' '));let nom=clean(rest);
+      let q=quad(line);
+      for(let k=1;k<=2&&(nom.replace(/[^A-Za-zÀ-ÿ]/g,'').length<3||ects==null)&&lines[i+1]&&!lines[i+1].split(/[\s|;]+/).some(isCode)&&!SKIP.test(lines[i+1]);k++){
+        const nx=lines[++i],p=pick(nx,nx),nn=clean(p.rest);if(nom.replace(/[^A-Za-zÀ-ÿ]/g,'').length<3&&nn)nom=nn;if(ects==null)ects=p.ects;q=q||quad(nx)}
+      seen.add(code);out.push({code,nom:nom||code,ects:ects??5,quadri:q||'Q1',titulaire:''});continue}
+    // ligne sans code : un intitulé suivi de crédits (« Économie générale 5 ECTS Q2 »)
+    if(SKIP.test(line))continue;
+    const e=line.match(CR);const q=quad(line);
+    if(e||(q&&/\s\d{1,2}(?:[.,]\d)?(?:\s|$)/.test(line))){const {ects,rest}=pick(line,line);const nom=clean(rest).replace(/^\d+[.)]\s*/,'');
+      if(nom.replace(/[^A-Za-zÀ-ÿ]/g,'').length>=5&&nom.length<=120&&ects!=null&&ects>0&&ects<=30){const k=nom.toLowerCase();if(seen.has(k))continue;seen.add(k);out.push({code:'',nom,ects,quadri:q||'Q1',titulaire:''})}}
   }
   return out;
 }
@@ -1181,7 +1194,7 @@ Texte :
   if(!rows.length)rows=parseLocal(t);
   b.disabled=false;
   S.preview=rows.map(r=>({...r,on:!list().some(c=>c.code&&c.code===r.code)}));
-  $('paeStatus').textContent=rows.length?`${rows.length} cours repérés. Vérifie puis ajoute.`:'Aucun cours repéré. Vérifie le texte ou ajoute tes cours à la main.';
+  $('paeStatus').textContent=rows.length?`${rows.length} cours repérés${S.sample?'':' par la lecture automatique'}. Vérifie et corrige le tableau si besoin, puis ajoute.`:'Aucun cours repéré. Vérifie que chaque cours est sur une ligne avec son intitulé et ses crédits (ex. « INFO-H101 Programmation 5 ECTS Q1 »), ou ajoute tes cours à la main.';
   renderPreview();
 };
 function renderPreview(){
