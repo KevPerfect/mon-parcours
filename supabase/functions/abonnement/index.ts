@@ -7,7 +7,7 @@ import { admin, cors, currentUser, json, paypal, PayPalError, SITE_URL, syncPayP
 const PRICE_CENTS = Number(Deno.env.get("PRIX_CENTIMES") ?? "1999");
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method === "OPTIONS") return new Response("ok", { headers: { ...cors, "Access-Control-Allow-Headers": req.headers.get("Access-Control-Request-Headers") ?? cors["Access-Control-Allow-Headers"], "Access-Control-Max-Age": "86400" } });
   try {
     const user = await currentUser(req);
     if (!user) return json({ error: "Connecte-toi d'abord." }, 401);

@@ -2,4 +2,4 @@
 project_id = "mon-parcours"
 
 [functions.abonnement]
-verify_jwt = true
+verify_jwt = false

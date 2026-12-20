@@ -15,7 +15,7 @@ export const admin = createClient(
 
 export const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-region, x-supabase-api-version, accept, prefer",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
@@ -92,7 +92,7 @@ export async function syncPayPal(orderId: string, userId: string, priceCents: nu
 const PRICE_CENTS = Number(Deno.env.get("PRIX_CENTIMES") ?? "1999");
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method === "OPTIONS") return new Response("ok", { headers: { ...cors, "Access-Control-Allow-Headers": req.headers.get("Access-Control-Request-Headers") ?? cors["Access-Control-Allow-Headers"], "Access-Control-Max-Age": "86400" } });
   try {
     const user = await currentUser(req);
     if (!user) return json({ error: "Connecte-toi d'abord." }, 401);
