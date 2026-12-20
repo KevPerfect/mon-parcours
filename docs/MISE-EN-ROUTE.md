@@ -3,7 +3,7 @@
 Mon parcours utilise :
 
 - **Supabase** pour la base de données : les comptes, le rôle administrateur, les accès payés et les données de chaque utilisateur ;
-- **Revolut Business** (API Merchant) et **PayPal** pour encaisser le paiement unique de 19,99 €, qui donne l'accès à vie. L'utilisateur choisit l'un ou l'autre.
+- **PayPal** pour encaisser le paiement unique de 19,99 €, qui donne l'accès à vie. L'utilisateur choisit **Bancontact**, **carte Visa ou Mastercard** ou **PayPal** ; dans les trois cas, c'est PayPal qui encaisse, et les données de carte ou de banque sont saisies sur la page sécurisée de PayPal ou de la banque, jamais dans l'appli.
 
 Tant que l'appli ne connaît pas l'adresse Supabase, elle fonctionne comme avant, sans compte. Le blocage (paiement obligatoire) commence dès que l'adresse et la clé publique sont ajoutées dans `www/index.html` (constante `CLOUD`).
 
@@ -21,11 +21,14 @@ L'appli Claude (artifact) n'est pas concernée : elle reste ton outil personnel.
 
 > Sur l'offre gratuite, Supabase met le projet en pause après une semaine sans aucune visite. Il suffit de le relancer depuis le tableau de bord. Dès qu'il y a des utilisateurs, l'activité suffit à l'éviter.
 
-## 2. Revolut Business
+## 2. PayPal Business
 
-1. Il faut un compte **Revolut Business**, avec l'activité *Merchant* (paiements en ligne) activée.
-   En Belgique, vendre l'appli demande en principe un numéro d'entreprise (statut d'étudiant-indépendant).
-2. Dans Revolut Business : *Merchant > API* (ou *APIs > Merchant API*), copie la **clé secrète de test (Sandbox)**. Commence en test pour vérifier que tout marche sans vrai paiement.
+1. Il faut un compte **PayPal Business** (gratuit à ouvrir). En Belgique, vendre l'appli demande en principe un numéro d'entreprise (statut d'étudiant-indépendant).
+2. Connecte-toi sur [developer.paypal.com](https://developer.paypal.com). *Apps & Credentials* : en mode **Sandbox**, crée une app (*Create App*, type *Merchant*), puis copie le **Client ID** et le **Secret**. Commence en test pour vérifier que tout marche sans vrai paiement.
+3. **Bancontact** : dans la même app, section *Features* (ou *Alternative Payment Methods*), coche **Bancontact**. En réel, PayPal doit l'activer sur ton compte Business : demande-le au support PayPal si l'option n'est pas proposée. Tant qu'il n'est pas activé, le bouton Bancontact renvoie une erreur de PayPal ; la carte et PayPal marchent quand même.
+4. **Carte sans compte PayPal** : dans ton compte PayPal Business, *Paramètres du compte > Paiements sur site web*, active **Compte PayPal facultatif**. L'acheteur peut alors payer par carte sans créer de compte PayPal.
+
+Après le paiement, l'appli vérifie elle-même la commande auprès de PayPal et encaisse le paiement approuvé. Il n'y a pas de webhook à configurer.
 
 ## 3. GitHub : un seul secret pour tout configurer
 
@@ -35,7 +38,7 @@ L'appli Claude (artifact) n'est pas concernée : elle reste ton outil personnel.
 
 Le workflow crée les tables et la sécurité, règle les adresses du site et désactive la confirmation par e-mail (le service d'e-mail gratuit de Supabase n'envoie que quelques messages par heure). Il met aussi en ligne les fonctions de paiement.
 
-Pour le paiement, ajoute plus tard le secret `REVOLUT_SECRET_KEY` et la variable `REVOLUT_ENV` (`sandbox`, puis `production`), puis relance le workflow. Pour réactiver la confirmation par e-mail (après avoir branché un service d'e-mail), crée la variable `CONFIRMER_EMAIL` = `true`.
+Pour le paiement, ajoute les secrets `PAYPAL_CLIENT_ID` et `PAYPAL_SECRET` et la variable `PAYPAL_ENV` (`sandbox`, puis `production`), puis relance le workflow. Pour réactiver la confirmation par e-mail (après avoir branché un service d'e-mail), crée la variable `CONFIRMER_EMAIL` = `true`.
 
 **Ne colle jamais ces secrets dans une conversation ou un fichier du dépôt.**
 
@@ -44,25 +47,13 @@ Pour le paiement, ajoute plus tard le secret `REVOLUT_SECRET_KEY` et la variable
 Si la création d'un jeton d'accès n'est pas possible :
 
 1. **Base** : colle [`supabase/base-mon-parcours.sql`](../supabase/base-mon-parcours.sql) dans *SQL Editor*, puis clique sur *Run*. Ce fichier peut être relancé sans risque après chaque mise à jour.
-2. **Fonctions** : dans *Edge Functions > Deploy a new function > Via Editor*, crée deux fonctions et colle le fichier complet correspondant :
-   - `abonnement` : [`supabase/tableau-de-bord/abonnement.ts`](../supabase/tableau-de-bord/abonnement.ts)
-   - `revolut-webhook` : [`supabase/tableau-de-bord/revolut-webhook.ts`](../supabase/tableau-de-bord/revolut-webhook.ts). Dans ses réglages, désactive **Verify JWT**, car c'est Revolut qui l'appelle.
+2. **Fonction** : dans *Edge Functions > Deploy a new function > Via Editor*, crée la fonction `abonnement` et colle le fichier complet [`supabase/tableau-de-bord/abonnement.ts`](../supabase/tableau-de-bord/abonnement.ts). Après une mise à jour, ouvre la fonction, remplace tout le code et clique sur *Deploy*. Si tu avais créé une fonction `revolut-webhook`, supprime-la : elle ne sert plus.
 3. **Secrets** : dans *Edge Functions > Secrets*, ajoute :
 
    | Nom | Valeur |
    |---|---|
    | `SITE_URL` | `https://kevperfect.github.io/mon-parcours` |
-   | `REVOLUT_SECRET_KEY` et `REVOLUT_ENV` | clé Revolut, et `sandbox` puis `production` |
    | `PAYPAL_CLIENT_ID`, `PAYPAL_SECRET` et `PAYPAL_ENV` | identifiants PayPal, et `sandbox` puis `production` |
-
-## PayPal
-
-1. Connecte-toi sur [developer.paypal.com](https://developer.paypal.com) avec ton compte PayPal. Il faut un compte **Business** pour encaisser en réel.
-2. *Apps & Credentials* : en mode **Sandbox**, crée une app (*Create App*, type *Merchant*), puis copie le **Client ID** et le **Secret**.
-3. Mets-les dans les secrets `PAYPAL_CLIENT_ID` et `PAYPAL_SECRET`, avec `PAYPAL_ENV` = `sandbox`. Teste avec un compte acheteur de test, que tu trouves dans *Sandbox > Accounts*.
-4. Pour encaisser en réel : refais l'étape 2 en mode **Live**, remplace les deux secrets et mets `PAYPAL_ENV` = `production`.
-
-Après le paiement, l'appli vérifie elle-même la commande auprès de PayPal et encaisse le paiement approuvé. Il n'y a pas de webhook PayPal à configurer.
 
 ## 4. L'appli
 
@@ -73,16 +64,15 @@ Après le paiement, l'appli vérifie elle-même la commande auprès de PayPal et
    select public.set_admin_code('ton mot de passe administrateur');
    ```
    Il n'est jamais stocké en clair, seulement son empreinte. Pour le changer, relance la même ligne.
-4. Pour ouvrir l'administration, va sur l'écran de connexion et clique sur le **point final** de la phrase « Connecte-toi pour retrouver ton parcours. ». Le titre devient « Administration » et un champ *Mot de passe administrateur* apparaît. Connecte-toi avec ton compte et ce mot de passe : ton compte devient administrateur. Ensuite, clique sur *Installer le paiement Revolut* : Revolut signalera alors chaque paiement à l'appli.
+4. Pour ouvrir l'administration, va sur l'écran de connexion et clique sur le **point final** de la phrase « Connecte-toi pour retrouver ton parcours. ». Le titre devient « Administration » et un champ *Mot de passe administrateur* apparaît. Connecte-toi avec ton compte et ce mot de passe : ton compte devient administrateur.
 
 ## 5. Tester puis passer en réel
 
-1. Crée un second compte de test et paie avec une [carte de test Revolut](https://developer.revolut.com/docs/guides/merchant/get-started/test-implementation/test-cards). Vérifie que l'appli se débloque et que *Mon compte* affiche « Accès à vie ».
+1. Crée un second compte de test et paie avec un compte acheteur de test PayPal (*Sandbox > Accounts* sur developer.paypal.com) ou une carte de test. Vérifie que l'appli se débloque et que *Mon compte* affiche « Accès à vie ».
 2. Pour encaisser pour de vrai :
-   - remplace `REVOLUT_SECRET_KEY` par la clé de production ;
-   - mets `REVOLUT_ENV` à `production` ;
-   - relance *Déployer la base de données* ;
-   - clique à nouveau sur *Installer le paiement Revolut*.
+   - sur developer.paypal.com, passe en mode **Live** et copie le Client ID et le Secret de l'app Live ;
+   - remplace `PAYPAL_CLIENT_ID` et `PAYPAL_SECRET` par ces valeurs ;
+   - mets `PAYPAL_ENV` à `production` (dans les secrets des Edge Functions, ou relance *Déployer la base de données*).
 
 ## Ce que fait l'administrateur
 
@@ -98,5 +88,4 @@ L'administration n'apparaît pas dans le menu. On l'ouvre par le point final de 
 - La base refuse à un utilisateur de lire ou d'écrire les données d'un autre compte.
 - Elle refuse aussi de modifier son propre accès.
 - Sans accès valide, la base refuse aussi les données : le blocage ne dépend donc pas seulement de l'appli.
-- Seules les fonctions serveur, avec la clé de service, peuvent ouvrir l'accès à vie. Elles le font après avoir vérifié chez Revolut que la commande est payée.
-- Les événements de Revolut sont vérifiés par signature (HMAC-SHA256) avant d'être pris en compte.
+- Seules les fonctions serveur, avec la clé de service, peuvent ouvrir l'accès à vie. Elles le font après avoir vérifié chez PayPal que la commande est payée, en euros, au bon montant et pour ce compte.

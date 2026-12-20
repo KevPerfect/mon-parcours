@@ -4,7 +4,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 // Mon parcours : fonctions partagées (conception : Kev Perfect)
-// Paiement unique (accès à vie) : API Merchant de Revolut Business ou API Orders de PayPal.
+// Paiement unique (accès à vie) avec PayPal (API Orders v2) : compte PayPal, carte bancaire ou Bancontact.
 
 // Client avec la clé de service : contourne la sécurité des lignes, à n'utiliser que côté serveur
 export const admin = createClient(
@@ -33,53 +33,6 @@ export async function currentUser(req: Request) {
 
 // Adresse du site : retour après le paiement (jamais une adresse fournie par l'appelant)
 export const SITE_URL = (Deno.env.get("SITE_URL") ?? "https://kevperfect.github.io/mon-parcours").replace(/\/$/, "");
-
-// ---- Revolut ----
-const SANDBOX = (Deno.env.get("REVOLUT_ENV") ?? "sandbox") !== "production";
-const BASE = SANDBOX ? "https://sandbox-merchant.revolut.com" : "https://merchant.revolut.com";
-const API_VERSION = Deno.env.get("REVOLUT_API_VERSION") ?? "2026-10-06";
-
-export class RevolutError extends Error {
-  constructor(public status: number, public body: string) { super(`Revolut ${status}: ${body.slice(0, 300)}`); }
-}
-
-export async function revolut(path: string, init: { method?: string; body?: unknown; idempotency?: string } = {}) {
-  const headers: Record<string, string> = {
-    "Authorization": `Bearer ${Deno.env.get("REVOLUT_SECRET_KEY") ?? ""}`,
-    "Revolut-Api-Version": API_VERSION,
-    "Accept": "application/json",
-  };
-  if (init.body !== undefined) headers["Content-Type"] = "application/json";
-  if (init.idempotency) headers["Idempotency-Key"] = init.idempotency;
-  const r = await fetch(BASE + path, { method: init.method ?? "GET", headers, body: init.body === undefined ? undefined : JSON.stringify(init.body) });
-  const text = await r.text();
-  if (!r.ok) throw new RevolutError(r.status, text);
-  return text ? JSON.parse(text) : {};
-}
-
-// Les réglages sont séparés entre le mode test (sandbox) et le mode réel (production)
-export const MODE = SANDBOX ? "sandbox" : "production";
-export async function getConfig(key: string) {
-  const { data } = await admin.from("app_config").select("value").eq("key", `${key}:${MODE}`).maybeSingle();
-  return data?.value as string | undefined;
-}
-export async function setConfig(key: string, value: string) {
-  const { error } = await admin.from("app_config").upsert({ key: `${key}:${MODE}`, value, updated_at: new Date().toISOString() });
-  if (error) throw error;
-}
-
-// Relit une commande Revolut et, si elle est payée, ouvre l'accès à vie du compte concerné
-export async function syncOrder(orderId: string) {
-  const order = await revolut(`/api/orders/${encodeURIComponent(orderId)}`);
-  const state = String(order.state ?? "").toLowerCase();
-  const { data: p } = await admin.from("profiles").select("id, lifetime").eq("order_id", orderId).maybeSingle();
-  if (!p) return { state, lifetime: false };
-  if (state === "completed" && !p.lifetime) {
-    const { error } = await admin.from("profiles").update({ lifetime: true, paid_at: new Date().toISOString(), pay_provider: "revolut" }).eq("id", p.id);
-    if (error) throw error;
-  }
-  return { state, lifetime: p.lifetime || state === "completed" };
-}
 
 // ---- PayPal (API Orders v2) ----
 const PP_LIVE = (Deno.env.get("PAYPAL_ENV") ?? "sandbox") === "production";
@@ -125,98 +78,70 @@ export async function syncPayPal(orderId: string, userId: string, priceCents: nu
   const paid = order.status === "COMPLETED" && cap?.status === "COMPLETED" && cap?.amount?.currency_code === "EUR"
     && Math.round(Number(cap?.amount?.value) * 100) === priceCents && (unit?.custom_id ?? cap?.custom_id) === userId;
   if (paid) {
-    const { error } = await admin.from("profiles").update({ lifetime: true, paid_at: new Date().toISOString(), pay_provider: "paypal" }).eq("id", userId).eq("lifetime", false);
+    const { error } = await admin.from("profiles").update({ lifetime: true, paid_at: new Date().toISOString() }).eq("id", userId).eq("lifetime", false);
     if (error) throw error;
   }
   return { status: order.status as string, paid };
 }
 
-// Accès à vie à Mon parcours : paiement unique (19,99 € par défaut) avec Revolut ou PayPal. Actions :
-//  payer      : { fournisseur: 'revolut' | 'paypal' } crée la commande et renvoie l'adresse de la page de paiement
-//  statut     : relit les commandes (et encaisse le paiement PayPal approuvé), puis ouvre l'accès si c'est payé
-//  installer  : (administrateur) crée chez Revolut le webhook qui signale les paiements
+// Accès à vie à Mon parcours : paiement unique (19,99 € par défaut), encaissé par PayPal. Actions :
+//  payer   : { moyen: 'bancontact' | 'carte' | 'paypal', nom? } crée la commande et renvoie l'adresse de la page de paiement
+//  statut  : relit la commande chez PayPal (et encaisse un paiement approuvé), puis ouvre l'accès si c'est payé
+// Les données de carte ou de banque sont saisies sur les pages de PayPal ou de la banque, jamais dans l'appli.
 
 const PRICE_CENTS = Number(Deno.env.get("PRIX_CENTIMES") ?? "1999");
-const WEBHOOK_EVENTS = ["ORDER_COMPLETED", "ORDER_AUTHORISED", "ORDER_PAYMENT_FAILED"];
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
     const user = await currentUser(req);
     if (!user) return json({ error: "Connecte-toi d'abord." }, 401);
-    const { action, fournisseur } = await req.json().catch(() => ({}));
+    const { action, moyen, nom } = await req.json().catch(() => ({}));
     const { data: p } = await admin.from("profiles").select("*").eq("id", user.id).single();
     if (!p) return json({ error: "Profil introuvable." }, 404);
 
     if (action === "statut") {
-      if (p.order_id && !p.lifetime) await syncOrder(p.order_id).catch((e) => console.error(e));
       if (p.paypal_order_id && !p.lifetime) await syncPayPal(p.paypal_order_id, user.id, PRICE_CENTS).catch((e) => console.error(e));
-      const { data } = await admin.from("profiles").select("lifetime, paid_at, free_access, role").eq("id", user.id).single();
+      const { data } = await admin.from("profiles").select("lifetime, paid_at, pay_provider, free_access, role").eq("id", user.id).single();
       return json(data);
     }
 
     if (action === "payer") {
       if (p.lifetime) return json({ error: "Tu as déjà l'accès à vie." }, 409);
-      if (p.order_id) {
-        const s = await syncOrder(p.order_id).catch(() => null);
-        if (s?.lifetime) return json({ error: "Tu as déjà l'accès à vie." }, 409);
-      }
       if (p.paypal_order_id) {
         const s = await syncPayPal(p.paypal_order_id, user.id, PRICE_CENTS).catch(() => null);
         if (s?.paid) return json({ error: "Tu as déjà l'accès à vie." }, 409);
       }
-      if (fournisseur === "paypal") {
-        const value = (PRICE_CENTS / 100).toFixed(2);
-        const order = await paypal("/v2/checkout/orders", {
-          method: "POST",
-          requestId: `${user.id}-${new Date().toISOString().slice(0, 15)}`,
-          body: {
-            intent: "CAPTURE",
-            purchase_units: [{ reference_id: "acces-a-vie", custom_id: user.id, description: "Mon parcours – accès à vie", amount: { currency_code: "EUR", value } }],
-            payment_source: { paypal: { experience_context: {
-              brand_name: "Mon parcours", locale: "fr-BE", user_action: "PAY_NOW", shipping_preference: "NO_SHIPPING",
-              return_url: `${SITE_URL}/merci.html?paiement=ok`, cancel_url: `${SITE_URL}/merci.html?paiement=annule`,
-            } } },
-          },
-        });
-        await admin.from("profiles").update({ paypal_order_id: order.id }).eq("id", user.id);
-        const link = (order.links ?? []).find((l: { rel: string }) => l.rel === "payer-action" || l.rel === "approve");
-        if (!link?.href) return json({ error: "La page de paiement PayPal n'a pas pu être créée." }, 502);
-        return json({ url: link.href });
+      const value = (PRICE_CENTS / 100).toFixed(2);
+      const back = { return_url: `${SITE_URL}/merci.html?paiement=ok`, cancel_url: `${SITE_URL}/merci.html?paiement=annule` };
+      const body: Record<string, unknown> = {
+        intent: "CAPTURE",
+        purchase_units: [{ reference_id: "acces-a-vie", custom_id: user.id, description: "Mon parcours – accès à vie", amount: { currency_code: "EUR", value } }],
+      };
+      if (moyen === "bancontact") {
+        const holder = String(nom ?? "").trim().slice(0, 100);
+        if (holder.length < 3) return json({ error: "Indique le nom du titulaire du compte Bancontact." }, 400);
+        body.payment_source = { bancontact: { name: holder, country_code: "BE" } };
+        body.processing_instruction = "ORDER_COMPLETE_ON_PAYMENT_APPROVAL";
+        body.application_context = { locale: "fr-BE", ...back };
+      } else {
+        // carte : page PayPal ouverte directement sur « Payer par carte », sans compte PayPal
+        body.payment_source = { paypal: { experience_context: {
+          brand_name: "Mon parcours", locale: "fr-BE", user_action: "PAY_NOW", shipping_preference: "NO_SHIPPING",
+          landing_page: moyen === "carte" ? "GUEST_CHECKOUT" : "LOGIN", ...back,
+        } } };
       }
-      const order = await revolut("/api/orders", {
-        method: "POST",
-        idempotency: `${user.id}-${new Date().toISOString().slice(0, 15)}`,
-        body: {
-          amount: PRICE_CENTS,
-          currency: "EUR",
-          description: "Mon parcours – accès à vie",
-          customer: { email: user.email },
-          redirect_url: `${SITE_URL}/merci.html?paiement=ok`,
-          merchant_order_data: { reference: user.id },
-          metadata: { user_id: user.id },
-        },
-      });
-      await admin.from("profiles").update({ order_id: order.id }).eq("id", user.id);
-      if (!order.checkout_url) return json({ error: "La page de paiement n'a pas pu être créée." }, 502);
-      return json({ url: order.checkout_url });
-    }
-
-    if (action === "installer") {
-      if (p.role !== "admin") return json({ error: "Réservé à l'administrateur." }, 403);
-      if (!(await getConfig("webhook_secret"))) {
-        const url = `${Deno.env.get("SUPABASE_URL")}/functions/v1/revolut-webhook`;
-        const wh = await revolut("/api/webhooks", { method: "POST", body: { url, events: WEBHOOK_EVENTS } });
-        if (wh.signing_secret) await setConfig("webhook_secret", wh.signing_secret);
-        await setConfig("webhook_id", wh.id ?? "");
-      }
-      return json({ webhook: "ok" });
+      const order = await paypal("/v2/checkout/orders", { method: "POST", requestId: `${user.id}-${moyen}-${Date.now()}`, body });
+      await admin.from("profiles").update({ paypal_order_id: order.id, pay_provider: ["bancontact", "carte"].includes(moyen) ? moyen : "paypal" }).eq("id", user.id);
+      const link = (order.links ?? []).find((l: { rel: string }) => l.rel === "payer-action" || l.rel === "approve");
+      if (!link?.href) return json({ error: "La page de paiement n'a pas pu être créée." }, 502);
+      return json({ url: link.href });
     }
 
     return json({ error: "Action inconnue." }, 400);
   } catch (e) {
     console.error(e);
-    const detail = e instanceof RevolutError ? ` (Revolut ${e.status})` : e instanceof PayPalError ? ` (PayPal ${e.status})` : "";
+    const detail = e instanceof PayPalError ? ` (PayPal ${e.status})` : "";
     return json({ error: "Le service de paiement ne répond pas comme prévu" + detail + ". Réessaie plus tard." }, 502);
   }
 });
