@@ -597,7 +597,7 @@ function bindPay(root){root.querySelectorAll('[data-pay]').forEach(b=>b.onclick=
 async function startPayment(moyen,nom){
   const bs=[...document.querySelectorAll('[data-pay]')];bs.forEach(b=>b.disabled=true);gMsg('Préparation du paiement…');
   try{const {data,error}=await sb.functions.invoke('abonnement',{body:{action:'payer',moyen,nom}});
-    if(error){let m='';try{m=(await error.context.json()).error}catch(e2){}throw new Error(m||'Le paiement n’a pas pu démarrer.')}
+    if(error){let m='',st='';try{const r=error.context;st=r?.status||'';const j=await r.json();m=j.error||(j.code||'')+(j.message||j.msg?' : '+(j.message||j.msg):'')}catch(e2){}throw new Error(m&&String(m).length>3?m:'Le paiement n’a pas pu démarrer'+(st?' (code '+st+(st==404?' : la fonction « abonnement » est introuvable dans Supabase':'')+')':' (fonction injoignable : '+(error.name||'réseau')+')')+'.')}
     if(!data?.url||!/^https:\/\//.test(data.url))throw new Error('Le paiement n’a pas pu démarrer.');
     if(NATIVE){openExt(data.url);gMsg('La page de paiement s’est ouverte. Une fois payé, reviens ici et clique sur « J’ai payé : vérifier ».')}else location.assign(data.url);
   }catch(e){gMsg(e.message);toast(e.message)}finally{bs.forEach(b=>b.disabled=false)}
