@@ -23,17 +23,20 @@ Deno.serve(async (req) => {
     if (!p) return json({ error: "Profil introuvable." }, 404);
 
     if (action === "statut") {
-      let refus = false;
+      let refus = false, pp: Record<string, unknown> | null = null;
       if (p.paypal_order_id && !p.lifetime) {
         const s = await syncPayPal(p.paypal_order_id, user.id, PRICE_CENTS).catch((e) => {
           console.error(e);
-          if (e instanceof PayPalError && e.status === 422) refus = true;
+          if (e instanceof PayPalError) {
+            if (e.status === 422) refus = true;
+            pp = { erreur: e.status, detail: String(e.message ?? "").match(/"issue"\s*:\s*"([^"]+)"/)?.[1] ?? null };
+          }
           return null;
         });
-        if (s && s.declined) refus = true;
+        if (s) { pp = { status: s.status, capture: s.capture, reason: s.reason }; if (s.declined) refus = true; }
       }
       const { data } = await admin.from("profiles").select("lifetime, paid_at, pay_provider, free_access, role").eq("id", user.id).single();
-      return json({ ...data, refus: refus && !data?.lifetime });
+      return json({ ...data, refus: refus && !data?.lifetime, pp });
     }
 
     if (action === "payer") {

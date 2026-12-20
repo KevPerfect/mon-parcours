@@ -79,5 +79,5 @@ export async function syncPayPal(orderId: string, userId: string, priceCents: nu
     const { error } = await admin.from("profiles").update({ lifetime: true, paid_at: new Date().toISOString() }).eq("id", userId).eq("lifetime", false);
     if (error) throw error;
   }
-  return { status: order.status as string, paid, declined };
+  return { status: order.status as string, paid, declined, capture: (cap?.status ?? null) as string | null, reason: (cap?.status_details?.reason ?? null) as string | null };
 }

@@ -83,7 +83,7 @@ export async function syncPayPal(orderId: string, userId: string, priceCents: nu
     const { error } = await admin.from("profiles").update({ lifetime: true, paid_at: new Date().toISOString() }).eq("id", userId).eq("lifetime", false);
     if (error) throw error;
   }
-  return { status: order.status as string, paid, declined };
+  return { status: order.status as string, paid, declined, capture: (cap?.status ?? null) as string | null, reason: (cap?.status_details?.reason ?? null) as string | null };
 }
 
 // Accès à vie à Mon parcours : paiement unique (19,99 € par défaut), encaissé par PayPal. Actions :
@@ -110,17 +110,20 @@ Deno.serve(async (req) => {
     if (!p) return json({ error: "Profil introuvable." }, 404);
 
     if (action === "statut") {
-      let refus = false;
+      let refus = false, pp: Record<string, unknown> | null = null;
       if (p.paypal_order_id && !p.lifetime) {
         const s = await syncPayPal(p.paypal_order_id, user.id, PRICE_CENTS).catch((e) => {
           console.error(e);
-          if (e instanceof PayPalError && e.status === 422) refus = true;
+          if (e instanceof PayPalError) {
+            if (e.status === 422) refus = true;
+            pp = { erreur: e.status, detail: String(e.message ?? "").match(/"issue"\s*:\s*"([^"]+)"/)?.[1] ?? null };
+          }
           return null;
         });
-        if (s && s.declined) refus = true;
+        if (s) { pp = { status: s.status, capture: s.capture, reason: s.reason }; if (s.declined) refus = true; }
       }
       const { data } = await admin.from("profiles").select("lifetime, paid_at, pay_provider, free_access, role").eq("id", user.id).single();
-      return json({ ...data, refus: refus && !data?.lifetime });
+      return json({ ...data, refus: refus && !data?.lifetime, pp });
     }
 
     if (action === "payer") {
