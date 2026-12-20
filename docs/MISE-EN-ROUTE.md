@@ -3,7 +3,12 @@
 Mon parcours utilise :
 
 - **Supabase** pour la base de données : les comptes, le rôle administrateur, les accès payés et les données de chaque utilisateur ;
-- **PayPal** pour encaisser le paiement unique de 19,99 €, qui donne l'accès à vie. L'utilisateur choisit **Bancontact**, **carte Visa ou Mastercard** ou **PayPal** ; dans les trois cas, c'est PayPal qui encaisse, et les données de carte ou de banque sont saisies sur la page sécurisée de PayPal ou de la banque, jamais dans l'appli.
+- **Stripe** et **PayPal** pour encaisser le paiement unique de 19,99 €, qui donne l'accès à vie. L'utilisateur choisit :
+  - **Wero, Bancontact ou sa banque** : page de paiement Stripe ; sur téléphone, l'app bancaire s'ouvre, sur ordinateur un QR code s'affiche ;
+  - **carte Visa ou Mastercard** : champs sécurisés de PayPal dans l'appli ;
+  - **PayPal** : connexion au compte PayPal.
+
+  Les données de carte ou de banque sont saisies chez Stripe, chez PayPal ou dans l'app bancaire, jamais dans l'appli.
 
 Tant que l'appli ne connaît pas l'adresse Supabase, elle fonctionne comme avant, sans compte. Le blocage (paiement obligatoire) commence dès que l'adresse et la clé publique sont ajoutées dans `www/index.html` (constante `CLOUD`).
 
@@ -25,12 +30,21 @@ L'appli Claude (artifact) n'est pas concernée : elle reste ton outil personnel.
 
 1. Il faut un compte **PayPal Business** (gratuit à ouvrir). En Belgique, vendre l'appli demande en principe un numéro d'entreprise (statut d'étudiant-indépendant).
 2. Connecte-toi sur [developer.paypal.com](https://developer.paypal.com). *Apps & Credentials* : en mode **Sandbox**, crée une app (*Create App*, type *Merchant*), puis copie le **Client ID** et le **Secret**. Commence en test pour vérifier que tout marche sans vrai paiement.
-3. **Bancontact** : dans la même app, section *Features* (ou *Alternative Payment Methods*), coche **Bancontact**. En réel, PayPal doit l'activer sur ton compte Business : demande-le au support PayPal si l'option n'est pas proposée. Tant qu'il n'est pas activé, le bouton Bancontact renvoie une erreur de PayPal ; la carte et PayPal marchent quand même.
+3. **Bancontact** passe maintenant par Stripe (section 2 bis) : rien à activer chez PayPal.
 4. **Carte dans l'appli** : le bouton carte affiche les champs sécurisés de PayPal (*Card Fields*) directement dans l'appli. Le numéro de carte reste dans les champs de PayPal : l'appli ne le voit jamais. En sandbox, ça marche tout de suite. En réel, PayPal doit activer **Advanced Credit and Debit Card Payments** sur ton compte Business (*developer.paypal.com > Apps & Credentials > ton app Live > Features*). Tant que ce n'est pas activé, l'appli ouvre à la place la page PayPal « payer par carte ».
 5. **App PayPal** : PayPal ne permet d'ouvrir directement son application (*App Switch*) qu'aux vendeurs et acheteurs des États-Unis. Ailleurs, le bouton PayPal ouvre la page de connexion PayPal ; sur téléphone, PayPal y propose lui-même son app quand il le peut.
 6. **Carte sans compte PayPal** : dans ton compte PayPal Business, *Paramètres du compte > Paiements sur site web*, active **Compte PayPal facultatif**. L'acheteur peut alors payer par carte sans créer de compte PayPal.
 
 Après le paiement, l'appli vérifie elle-même la commande auprès de PayPal et encaisse le paiement approuvé. Il n'y a pas de webhook à configurer.
+
+## 2 bis. Stripe : Wero, Bancontact et banques
+
+1. Crée un compte sur [dashboard.stripe.com/register](https://dashboard.stripe.com/register) (pays : celui de ton activité). Tu peux tout tester en **mode test** avant d'activer le compte.
+2. *Settings > Payment methods* ([lien](https://dashboard.stripe.com/settings/payment_methods)) : active **Wero**, **Bancontact**, et si tu veux d'autres banques européennes (**iDEAL**, **EPS**…). Évite les prélèvements SEPA : leur confirmation prend plusieurs jours. Stripe montre à chaque acheteur les moyens qui marchent dans son pays.
+3. *Developers > API keys* : copie la **Secret key** (`sk_test_…` en test, `sk_live_…` en réel). **Ne la colle jamais dans une conversation ni dans le dépôt.**
+4. Supabase > *Edge Functions > Secrets* : ajoute le secret **`STRIPE_SECRET_KEY`** avec cette clé. Rien d'autre à configurer : pas de webhook, l'appli vérifie la session Stripe au retour.
+5. Tant que ce secret manque, le bouton « Wero, Bancontact ou ta banque » affiche « Stripe n'est pas encore configuré » ; la carte et PayPal marchent quand même.
+6. En test, Stripe affiche une page où tu choisis « autoriser » ou « refuser » le paiement. En réel (`sk_live_…`), c'est le vrai Wero / Bancontact / la vraie banque.
 
 ## 3. GitHub : un seul secret pour tout configurer
 

@@ -1,5 +1,6 @@
 // Mon parcours : fonctions partagées (conception : Kev Perfect)
-// Paiement unique (accès à vie) avec PayPal (API Orders v2) : compte PayPal, carte bancaire ou Bancontact.
+// Paiement unique (accès à vie) : PayPal (API Orders v2 : compte PayPal, carte bancaire) et Stripe Checkout
+// (Wero, Bancontact, virement instantané depuis sa banque, selon les moyens activés dans le tableau de bord Stripe).
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 
 // Client avec la clé de service : contourne la sécurité des lignes, à n'utiliser que côté serveur
@@ -80,4 +81,45 @@ export async function syncPayPal(orderId: string, userId: string, priceCents: nu
     if (error) throw error;
   }
   return { status: order.status as string, paid, declined, capture: (cap?.status ?? null) as string | null, reason: (cap?.status_details?.reason ?? null) as string | null };
+}
+
+// ---- Stripe (Checkout Sessions) ----
+export const STRIPE_KEY = Deno.env.get("STRIPE_SECRET_KEY") ?? "";
+
+export class StripeError extends Error {
+  constructor(public status: number, public body: string) { super(`Stripe ${status}: ${body.slice(0, 300)}`); }
+}
+
+// Encode un objet imbriqué au format attendu par l'API Stripe (a[b][0][c]=...)
+function form(obj: Record<string, unknown>, prefix = "", out = new URLSearchParams()) {
+  for (const [k, v] of Object.entries(obj)) {
+    if (v === undefined || v === null) continue;
+    const key = prefix ? `${prefix}[${k}]` : k;
+    if (typeof v === "object") form(v as Record<string, unknown>, key, out);
+    else out.append(key, String(v));
+  }
+  return out;
+}
+
+export async function stripe(path: string, init: { method?: string; body?: Record<string, unknown>; idempotency?: string } = {}) {
+  if (!STRIPE_KEY) throw new StripeError(503, "STRIPE_SECRET_KEY manquant");
+  const headers: Record<string, string> = { "Authorization": `Bearer ${STRIPE_KEY}` };
+  if (init.body) headers["Content-Type"] = "application/x-www-form-urlencoded";
+  if (init.idempotency) headers["Idempotency-Key"] = init.idempotency;
+  const r = await fetch("https://api.stripe.com/v1" + path, { method: init.method ?? "GET", headers, body: init.body ? form(init.body).toString() : undefined });
+  const text = await r.text();
+  if (!r.ok) throw new StripeError(r.status, text);
+  return text ? JSON.parse(text) : {};
+}
+
+// Relit une session Stripe Checkout et ouvre l'accès à vie si elle est payée, au bon montant, pour ce compte
+export async function syncStripe(sessionId: string, userId: string, priceCents: number) {
+  const s = await stripe(`/checkout/sessions/${encodeURIComponent(sessionId)}`);
+  const paid = s.status === "complete" && s.payment_status === "paid" && s.currency === "eur"
+    && s.amount_total === priceCents && s.client_reference_id === userId;
+  if (paid) {
+    const { error } = await admin.from("profiles").update({ lifetime: true, paid_at: new Date().toISOString() }).eq("id", userId).eq("lifetime", false);
+    if (error) throw error;
+  }
+  return { status: s.status as string, paid, payment: (s.payment_status ?? null) as string | null };
 }

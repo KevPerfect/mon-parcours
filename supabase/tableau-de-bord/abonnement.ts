@@ -3,7 +3,8 @@
 // (généré à partir de supabase/functions/ : ne pas modifier ici)
 
 // Mon parcours : fonctions partagées (conception : Kev Perfect)
-// Paiement unique (accès à vie) avec PayPal (API Orders v2) : compte PayPal, carte bancaire ou Bancontact.
+// Paiement unique (accès à vie) : PayPal (API Orders v2 : compte PayPal, carte bancaire) et Stripe Checkout
+// (Wero, Bancontact, virement instantané depuis sa banque, selon les moyens activés dans le tableau de bord Stripe).
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 
 // Client avec la clé de service : contourne la sécurité des lignes, à n'utiliser que côté serveur
@@ -86,15 +87,58 @@ export async function syncPayPal(orderId: string, userId: string, priceCents: nu
   return { status: order.status as string, paid, declined, capture: (cap?.status ?? null) as string | null, reason: (cap?.status_details?.reason ?? null) as string | null };
 }
 
-// Accès à vie à Mon parcours : paiement unique (19,99 € par défaut), encaissé par PayPal. Actions :
+// ---- Stripe (Checkout Sessions) ----
+export const STRIPE_KEY = Deno.env.get("STRIPE_SECRET_KEY") ?? "";
+
+export class StripeError extends Error {
+  constructor(public status: number, public body: string) { super(`Stripe ${status}: ${body.slice(0, 300)}`); }
+}
+
+// Encode un objet imbriqué au format attendu par l'API Stripe (a[b][0][c]=...)
+function form(obj: Record<string, unknown>, prefix = "", out = new URLSearchParams()) {
+  for (const [k, v] of Object.entries(obj)) {
+    if (v === undefined || v === null) continue;
+    const key = prefix ? `${prefix}[${k}]` : k;
+    if (typeof v === "object") form(v as Record<string, unknown>, key, out);
+    else out.append(key, String(v));
+  }
+  return out;
+}
+
+export async function stripe(path: string, init: { method?: string; body?: Record<string, unknown>; idempotency?: string } = {}) {
+  if (!STRIPE_KEY) throw new StripeError(503, "STRIPE_SECRET_KEY manquant");
+  const headers: Record<string, string> = { "Authorization": `Bearer ${STRIPE_KEY}` };
+  if (init.body) headers["Content-Type"] = "application/x-www-form-urlencoded";
+  if (init.idempotency) headers["Idempotency-Key"] = init.idempotency;
+  const r = await fetch("https://api.stripe.com/v1" + path, { method: init.method ?? "GET", headers, body: init.body ? form(init.body).toString() : undefined });
+  const text = await r.text();
+  if (!r.ok) throw new StripeError(r.status, text);
+  return text ? JSON.parse(text) : {};
+}
+
+// Relit une session Stripe Checkout et ouvre l'accès à vie si elle est payée, au bon montant, pour ce compte
+export async function syncStripe(sessionId: string, userId: string, priceCents: number) {
+  const s = await stripe(`/checkout/sessions/${encodeURIComponent(sessionId)}`);
+  const paid = s.status === "complete" && s.payment_status === "paid" && s.currency === "eur"
+    && s.amount_total === priceCents && s.client_reference_id === userId;
+  if (paid) {
+    const { error } = await admin.from("profiles").update({ lifetime: true, paid_at: new Date().toISOString() }).eq("id", userId).eq("lifetime", false);
+    if (error) throw error;
+  }
+  return { status: s.status as string, paid, payment: (s.payment_status ?? null) as string | null };
+}
+
+// Accès à vie à Mon parcours : paiement unique (19,99 € par défaut), encaissé par PayPal ou par Stripe. Actions :
 //  config  : identifiant client PayPal (public) et environnement, pour afficher les champs de carte
-//  payer   : { moyen: 'bancontact' | 'carte' | 'champs' | 'paypal', nom?, langue? } crée la commande ;
-//            renvoie l'adresse de la page de paiement, ou { id } pour les champs de carte intégrés
-//  statut  : relit la commande chez PayPal (et encaisse un paiement approuvé), puis ouvre l'accès si c'est payé
+//  payer   : { moyen: 'banque' | 'carte' | 'champs' | 'paypal' | 'bancontact', nom?, langue? } crée la commande ;
+//            'banque' = page Stripe Checkout (Wero, Bancontact, banques…) ; renvoie l'adresse de la page de paiement,
+//            ou { id } pour les champs de carte intégrés
+//  statut  : relit la commande chez PayPal / la session chez Stripe, puis ouvre l'accès si c'est payé
 // Les numéros de carte sont saisis dans les champs sécurisés de PayPal (iframes) ou sur les pages de PayPal / de la banque :
 // ils ne passent jamais par l'appli ni par ce serveur.
 
 const LOCALES: Record<string, string> = { fr: "fr-BE", en: "en-GB", nl: "nl-BE", de: "de-DE" };
+const STRIPE_LOCALES: Record<string, string> = { fr: "fr", en: "en-GB", nl: "nl", de: "de" };
 
 const PRICE_CENTS = Number(Deno.env.get("PRIX_CENTIMES") ?? "1999");
 
@@ -122,6 +166,14 @@ Deno.serve(async (req) => {
         });
         if (s) { pp = { status: s.status, capture: s.capture, reason: s.reason }; if (s.declined) refus = true; }
       }
+      if (String(p.order_id ?? "").startsWith("cs_") && !p.lifetime) {
+        const s = await syncStripe(p.order_id, user.id, PRICE_CENTS).catch((e) => {
+          console.error(e);
+          if (e instanceof StripeError) pp = { erreur: e.status, detail: "Stripe" };
+          return null;
+        });
+        if (s && !s.paid) pp = { status: "Stripe " + s.status, capture: s.payment, reason: null };
+      }
       const { data } = await admin.from("profiles").select("lifetime, paid_at, pay_provider, free_access, role").eq("id", user.id).single();
       return json({ ...data, refus: refus && !data?.lifetime, pp });
     }
@@ -131,6 +183,32 @@ Deno.serve(async (req) => {
       if (p.paypal_order_id) {
         const s = await syncPayPal(p.paypal_order_id, user.id, PRICE_CENTS).catch(() => null);
         if (s?.paid) return json({ error: "Tu as déjà l'accès à vie." }, 409);
+      }
+      if (String(p.order_id ?? "").startsWith("cs_")) {
+        const s = await syncStripe(p.order_id, user.id, PRICE_CENTS).catch(() => null);
+        if (s?.paid) return json({ error: "Tu as déjà l'accès à vie." }, 409);
+      }
+      if (moyen === "banque") {
+        // Stripe Checkout : la page propose les moyens activés dans le tableau de bord Stripe (Wero, Bancontact,
+        // iDEAL, EPS…) selon le pays de l'acheteur ; QR code sur ordinateur, app bancaire sur téléphone
+        const session = await stripe("/checkout/sessions", {
+          method: "POST",
+          idempotency: `${user.id}-banque-${Date.now()}`,
+          body: {
+            mode: "payment",
+            client_reference_id: user.id,
+            customer_email: user.email ?? undefined,
+            locale: STRIPE_LOCALES[String(langue)] ?? "auto",
+            line_items: [{ quantity: 1, price_data: { currency: "eur", unit_amount: PRICE_CENTS, product_data: { name: "Mon parcours – accès à vie" } } }],
+            metadata: { user_id: user.id },
+            payment_intent_data: { metadata: { user_id: user.id } },
+            success_url: `${SITE_URL}/app/?paiement=ok`,
+            cancel_url: `${SITE_URL}/app/?paiement=annule`,
+          },
+        });
+        if (!session?.url) return json({ error: "La page de paiement n'a pas pu être créée." }, 502);
+        await admin.from("profiles").update({ order_id: session.id, pay_provider: "stripe" }).eq("id", user.id);
+        return json({ url: session.url });
       }
       const value = (PRICE_CENTS / 100).toFixed(2);
       const back = { return_url: `${SITE_URL}/app/?paiement=ok`, cancel_url: `${SITE_URL}/app/?paiement=annule` };
@@ -168,7 +246,7 @@ Deno.serve(async (req) => {
     return json({ error: "Action inconnue." }, 400);
   } catch (e) {
     console.error(e);
-    const detail = e instanceof PayPalError ? ` (PayPal ${e.status})` : "";
+    const detail = e instanceof PayPalError ? ` (PayPal ${e.status})` : e instanceof StripeError ? (e.status === 503 ? " (Stripe n'est pas encore configuré : secret STRIPE_SECRET_KEY)" : ` (Stripe ${e.status})`) : "";
     return json({ error: "Le service de paiement ne répond pas comme prévu" + detail + ". Réessaie plus tard." }, 502);
   }
 });

@@ -1,13 +1,15 @@
-// Accès à vie à Mon parcours : paiement unique (19,99 € par défaut), encaissé par PayPal. Actions :
+// Accès à vie à Mon parcours : paiement unique (19,99 € par défaut), encaissé par PayPal ou par Stripe. Actions :
 //  config  : identifiant client PayPal (public) et environnement, pour afficher les champs de carte
-//  payer   : { moyen: 'bancontact' | 'carte' | 'champs' | 'paypal', nom?, langue? } crée la commande ;
-//            renvoie l'adresse de la page de paiement, ou { id } pour les champs de carte intégrés
-//  statut  : relit la commande chez PayPal (et encaisse un paiement approuvé), puis ouvre l'accès si c'est payé
+//  payer   : { moyen: 'banque' | 'carte' | 'champs' | 'paypal' | 'bancontact', nom?, langue? } crée la commande ;
+//            'banque' = page Stripe Checkout (Wero, Bancontact, banques…) ; renvoie l'adresse de la page de paiement,
+//            ou { id } pour les champs de carte intégrés
+//  statut  : relit la commande chez PayPal / la session chez Stripe, puis ouvre l'accès si c'est payé
 // Les numéros de carte sont saisis dans les champs sécurisés de PayPal (iframes) ou sur les pages de PayPal / de la banque :
 // ils ne passent jamais par l'appli ni par ce serveur.
-import { admin, cors, currentUser, json, paypal, PayPalError, PP_CLIENT_ID, PP_LIVE, SITE_URL, syncPayPal } from "../_shared/commun.ts";
+import { admin, cors, currentUser, json, paypal, PayPalError, PP_CLIENT_ID, PP_LIVE, SITE_URL, stripe, StripeError, syncPayPal, syncStripe } from "../_shared/commun.ts";
 
 const LOCALES: Record<string, string> = { fr: "fr-BE", en: "en-GB", nl: "nl-BE", de: "de-DE" };
+const STRIPE_LOCALES: Record<string, string> = { fr: "fr", en: "en-GB", nl: "nl", de: "de" };
 
 const PRICE_CENTS = Number(Deno.env.get("PRIX_CENTIMES") ?? "1999");
 
@@ -35,6 +37,14 @@ Deno.serve(async (req) => {
         });
         if (s) { pp = { status: s.status, capture: s.capture, reason: s.reason }; if (s.declined) refus = true; }
       }
+      if (String(p.order_id ?? "").startsWith("cs_") && !p.lifetime) {
+        const s = await syncStripe(p.order_id, user.id, PRICE_CENTS).catch((e) => {
+          console.error(e);
+          if (e instanceof StripeError) pp = { erreur: e.status, detail: "Stripe" };
+          return null;
+        });
+        if (s && !s.paid) pp = { status: "Stripe " + s.status, capture: s.payment, reason: null };
+      }
       const { data } = await admin.from("profiles").select("lifetime, paid_at, pay_provider, free_access, role").eq("id", user.id).single();
       return json({ ...data, refus: refus && !data?.lifetime, pp });
     }
@@ -44,6 +54,32 @@ Deno.serve(async (req) => {
       if (p.paypal_order_id) {
         const s = await syncPayPal(p.paypal_order_id, user.id, PRICE_CENTS).catch(() => null);
         if (s?.paid) return json({ error: "Tu as déjà l'accès à vie." }, 409);
+      }
+      if (String(p.order_id ?? "").startsWith("cs_")) {
+        const s = await syncStripe(p.order_id, user.id, PRICE_CENTS).catch(() => null);
+        if (s?.paid) return json({ error: "Tu as déjà l'accès à vie." }, 409);
+      }
+      if (moyen === "banque") {
+        // Stripe Checkout : la page propose les moyens activés dans le tableau de bord Stripe (Wero, Bancontact,
+        // iDEAL, EPS…) selon le pays de l'acheteur ; QR code sur ordinateur, app bancaire sur téléphone
+        const session = await stripe("/checkout/sessions", {
+          method: "POST",
+          idempotency: `${user.id}-banque-${Date.now()}`,
+          body: {
+            mode: "payment",
+            client_reference_id: user.id,
+            customer_email: user.email ?? undefined,
+            locale: STRIPE_LOCALES[String(langue)] ?? "auto",
+            line_items: [{ quantity: 1, price_data: { currency: "eur", unit_amount: PRICE_CENTS, product_data: { name: "Mon parcours – accès à vie" } } }],
+            metadata: { user_id: user.id },
+            payment_intent_data: { metadata: { user_id: user.id } },
+            success_url: `${SITE_URL}/app/?paiement=ok`,
+            cancel_url: `${SITE_URL}/app/?paiement=annule`,
+          },
+        });
+        if (!session?.url) return json({ error: "La page de paiement n'a pas pu être créée." }, 502);
+        await admin.from("profiles").update({ order_id: session.id, pay_provider: "stripe" }).eq("id", user.id);
+        return json({ url: session.url });
       }
       const value = (PRICE_CENTS / 100).toFixed(2);
       const back = { return_url: `${SITE_URL}/app/?paiement=ok`, cancel_url: `${SITE_URL}/app/?paiement=annule` };
@@ -81,7 +117,7 @@ Deno.serve(async (req) => {
     return json({ error: "Action inconnue." }, 400);
   } catch (e) {
     console.error(e);
-    const detail = e instanceof PayPalError ? ` (PayPal ${e.status})` : "";
+    const detail = e instanceof PayPalError ? ` (PayPal ${e.status})` : e instanceof StripeError ? (e.status === 503 ? " (Stripe n'est pas encore configuré : secret STRIPE_SECRET_KEY)" : ` (Stripe ${e.status})`) : "";
     return json({ error: "Le service de paiement ne répond pas comme prévu" + detail + ". Réessaie plus tard." }, 502);
   }
 });
