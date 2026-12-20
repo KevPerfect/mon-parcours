@@ -133,7 +133,7 @@ Deno.serve(async (req) => {
         if (s?.paid) return json({ error: "Tu as déjà l'accès à vie." }, 409);
       }
       const value = (PRICE_CENTS / 100).toFixed(2);
-      const back = { return_url: `${SITE_URL}/merci.html?paiement=ok`, cancel_url: `${SITE_URL}/merci.html?paiement=annule` };
+      const back = { return_url: `${SITE_URL}/app/?paiement=ok`, cancel_url: `${SITE_URL}/app/?paiement=annule` };
       const body: Record<string, unknown> = {
         intent: "CAPTURE",
         purchase_units: [{ reference_id: "acces-a-vie", custom_id: user.id, description: "Mon parcours – accès à vie", amount: { currency_code: "EUR", value } }],
