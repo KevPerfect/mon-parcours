@@ -31,7 +31,8 @@ export async function currentUser(req: Request) {
 export const SITE_URL = (Deno.env.get("SITE_URL") ?? "https://kevperfect.github.io/mon-parcours").replace(/\/$/, "");
 
 // ---- PayPal (API Orders v2) ----
-const PP_LIVE = (Deno.env.get("PAYPAL_ENV") ?? "sandbox") === "production";
+export const PP_LIVE = (Deno.env.get("PAYPAL_ENV") ?? "sandbox") === "production";
+export const PP_CLIENT_ID = Deno.env.get("PAYPAL_CLIENT_ID") ?? "";
 const PP_BASE = PP_LIVE ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com";
 let ppToken: { value: string; until: number } | null = null;
 
@@ -71,11 +72,12 @@ export async function syncPayPal(orderId: string, userId: string, priceCents: nu
   }
   const unit = order.purchase_units?.[0];
   const cap = unit?.payments?.captures?.[0];
+  const declined = cap?.status === "DECLINED" || cap?.status === "FAILED";
   const paid = order.status === "COMPLETED" && cap?.status === "COMPLETED" && cap?.amount?.currency_code === "EUR"
     && Math.round(Number(cap?.amount?.value) * 100) === priceCents && (unit?.custom_id ?? cap?.custom_id) === userId;
   if (paid) {
     const { error } = await admin.from("profiles").update({ lifetime: true, paid_at: new Date().toISOString() }).eq("id", userId).eq("lifetime", false);
     if (error) throw error;
   }
-  return { status: order.status as string, paid };
+  return { status: order.status as string, paid, declined };
 }
