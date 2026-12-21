@@ -95,9 +95,9 @@
 .tgcol{position:relative;border-left:1px solid var(--line)}.tgcol.today{background:color-mix(in srgb,var(--acc) 6%,transparent)}
 .tgcol i{position:absolute;left:0;right:0;border-top:1px dashed color-mix(in srgb,var(--line) 70%,transparent)}
 .tglab{position:relative}.tglab span{position:absolute;right:6px;font-size:11px;color:var(--mute);transform:translateY(-50%)}
-.tge{position:absolute;border-radius:7px;padding:3px 5px;font-size:12px;line-height:1.25;overflow:hidden;background:color-mix(in srgb,var(--c) 22%,var(--panel));border-left:4px solid var(--c);box-sizing:border-box}.tge strong{display:block;font-size:12px}.tge small{color:var(--mute);display:block}
+.tge{position:absolute;border-radius:7px;padding:3px 5px;font-size:12px;line-height:1.25;overflow:hidden;background:color-mix(in srgb,var(--c) 34%,var(--panel));border-left:4px solid var(--c);box-sizing:border-box}.tge strong{display:block;font-size:12px}.tge small{color:var(--mute);display:block}
 .tgnow{position:absolute;left:0;right:0;border-top:2px solid var(--acc2);z-index:2}
-.chip{font-size:12px;padding:2px 6px;border-radius:6px;background:color-mix(in srgb,var(--c) 22%,var(--panel));border-left:3px solid var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chip.ech{--c:var(--acc2);font-weight:700}
+.chip{font-size:12px;padding:2px 6px;border-radius:6px;background:color-mix(in srgb,var(--c) 34%,var(--panel));border-left:3px solid var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chip.ech{--c:var(--acc2);font-weight:700}
 .mscroll{max-height:72vh;overflow-y:auto;scroll-snap-type:y proximity;border-radius:10px}
 .mon{scroll-snap-align:start;margin-bottom:18px}.mon h3{position:sticky;top:0;background:var(--panel);margin:0;padding:8px 2px;z-index:1;text-transform:capitalize;font-size:17px}
 .mg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.mg .wd{font:600 12px var(--fd);color:var(--mute);text-align:center;text-transform:capitalize}
@@ -961,7 +961,10 @@ function parseICS(txt){
   const t=today(),from=new Date(t);from.setDate(from.getDate()-14);const to=new Date(t);to.setDate(to.getDate()+300);
   return out.filter(x=>{const d=pd(x.s.d);return d>=from&&d<=to}).map(x=>({d:x.s.d,h:x.s.t||'',f:x.e?.t||'',ti:x.ti||'Cours',lo:x.lo||'',de:x.de||''})).sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h)).slice(0,1200);
 }
-function matchCourse(ev){const hay=(ev.ti+' '+ev.de).toLowerCase();return list().find(c=>c.code&&hay.includes(c.code.toLowerCase()))||list().find(c=>c.nom&&c.nom.length>5&&hay.includes(c.nom.toLowerCase()))}
+function matchCourse(ev){const hay=(ev.ti+' '+ev.de).toLowerCase(),flat=hay.replace(/[^a-z0-9]/g,'');return list().find(c=>c.code&&hay.includes(c.code.toLowerCase()))||list().find(c=>c.code&&c.code.length>=4&&flat.includes(c.code.toLowerCase().replace(/[^a-z0-9]/g,'')))||list().find(c=>c.nom&&c.nom.length>5&&hay.includes(c.nom.toLowerCase()))}
+// couleur d'une séance : celle du cours reconnu, sinon une couleur fixe tirée de son intitulé (même matière = même couleur)
+const EVPAL=['#2f6fe4','#13a07a','#f08a00','#8a3ffc','#00a3c4','#d1386b','#7a9a00','#e0115f','#b5651d','#3b9c9c','#c2185b','#5c6bc0'];
+function evColor(e,c){if(c?.couleur)return c.couleur;const k=String(e.ti||'').toLowerCase().replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/\b(cm|td|tp|th|cours magistral|cours|th[ée]orie|exercices?|travaux pratiques|labo(ratoire)?|s[ée]ance|groupe|gr\.?\s*\w+)\b/g,' ').replace(/[^a-z0-9à-ÿ]+/g,' ').trim();let h=0;for(const ch of k)h=(h*31+ch.charCodeAt(0))>>>0;return EVPAL[h%EVPAL.length]}
 function setHoraire(events,url){S.horaire={url:url??S.horaire.url,events,synced:Date.now()};persist('horaire');refresh()}
 const cleanUrl=u=>u.trim().replace(/^webcal:\/\//i,'https://');
 async function syncHoraire(manual){
@@ -1025,10 +1028,10 @@ function timeGrid(days,t){
     let grp=[],end=-1;const out=[];const flush=()=>{const lanes=[];for(const x of grp){let k=lanes.findIndex(f=>f<=x.s);if(k<0){k=lanes.length;lanes.push(0)}lanes[k]=x.f;x.k=k}for(const x of grp)x.n=lanes.length;out.push(...grp);grp=[]};
     for(const x of ev){if(x.s>=end&&grp.length)flush();grp.push(x);end=Math.max(end,x.f)}if(grp.length)flush();
     const isT=isoD(d)===isoD(new Date());
-    return `<div class="tgcol ${isT?'today':''}" style="height:${H}px">${lines.map(m=>`<i style="top:${(m-lo)*PX}px"></i>`).join('')}${isT&&nowM>=lo&&nowM<=hi?`<div class="tgnow" style="top:${(nowM-lo)*PX}px"></div>`:''}${out.map(x=>{const c=x.e.c;return `<div class="tge" style="--c:${esc(c?.couleur||'var(--line)')};top:${(x.s-lo)*PX}px;height:${(x.f-x.s)*PX-2}px;left:calc(${x.k}*100%/${x.n} + 2px);width:calc(100%/${x.n} - 4px)" title="${esc(x.e.h+(x.e.f?'–'+x.e.f:'')+' '+x.e.ti+(x.e.lo?' · '+x.e.lo:''))}"><strong>${esc(x.e.ti)}</strong><small>${esc(x.e.h)}${x.e.f?'–'+esc(x.e.f):''}</small>${x.e.lo?'<small>'+esc(x.e.lo)+'</small>':''}</div>`}).join('')}</div>`}).join('');
+    return `<div class="tgcol ${isT?'today':''}" style="height:${H}px">${lines.map(m=>`<i style="top:${(m-lo)*PX}px"></i>`).join('')}${isT&&nowM>=lo&&nowM<=hi?`<div class="tgnow" style="top:${(nowM-lo)*PX}px"></div>`:''}${out.map(x=>{const c=x.e.c;return `<div class="tge" style="--c:${esc(evColor(x.e,c))};top:${(x.s-lo)*PX}px;height:${(x.f-x.s)*PX-2}px;left:calc(${x.k}*100%/${x.n} + 2px);width:calc(100%/${x.n} - 4px)" title="${esc(x.e.h+(x.e.f?'–'+x.e.f:'')+' '+x.e.ti+(x.e.lo?' · '+x.e.lo:''))}"><strong>${esc(x.e.ti)}</strong><small>${esc(x.e.h)}${x.e.f?'–'+esc(x.e.f):''}</small>${x.e.lo?'<small>'+esc(x.e.lo)+'</small>':''}</div>`}).join('')}</div>`}).join('');
   return `<div class="tgw" style="--n:${n};--cw:${n>1?'92px':'0px'}"><div class="tg" style="--n:${n}">${head}${allday}${lab}${cols}</div></div>`;
 }
-function chipHtml(e){return `<div class="chip ${e.ech?'ech':''}" style="--c:${esc(e.c?.couleur||'var(--line)')}" title="${esc((e.h?e.h+' ':'')+e.ti)}">${e.h?'<span class="t">'+esc(e.h)+' </span>':''}${esc(e.ti)}</div>`}
+function chipHtml(e){return `<div class="chip ${e.ech?'ech':''}" style="--c:${esc(e.ech?(e.c?.couleur||'var(--acc2)'):evColor(e,e.c))}" title="${esc((e.h?e.h+' ':'')+e.ti)}">${e.ech?'★ ':''}${e.h?'<span class="t">'+esc(e.h)+' </span>':''}${esc(e.ti)}</div>`}
 // vue mois : tous les mois à la suite, défilement direct de l'un à l'autre
 function renderMois(a,t){
   const keys=S.horaire.events.map(e=>e.d).concat(allEch().map(e=>e.date).filter(Boolean)).sort();
@@ -1050,7 +1053,7 @@ function renderMois(a,t){
     if(hAnchor().getMonth()+1!==mo||hAnchor().getFullYear()!==y){S.hd=new Date(y,mo-1,1);$('hMonth').value=cur.dataset.mon}},120)};
 }
 function hShift(k){const a=hAnchor(),v=hView();if(v==='jour')a.setDate(a.getDate()+k);else if(v==='mois'){a.setDate(1);a.setMonth(a.getMonth()+k)}else a.setDate(a.getDate()+7*k);S.hd=a;renderHoraire()}
-function evRow(e){const c=matchCourse(e);return `<div class="ev" style="--c:${esc(c?.couleur||'var(--line)')}"><b>${esc(e.h||'Journée')}${e.f?'<small>'+esc(e.f)+'</small>':''}</b><div><strong>${esc(e.ti)}</strong>${e.lo?'<small>'+esc(e.lo)+'</small>':''}${c?`<small>${esc(c.code||c.nom)}</small>`:''}</div></div>`}
+function evRow(e){const c=matchCourse(e);return `<div class="ev" style="--c:${esc(evColor(e,c))}"><b>${esc(e.h||'Journée')}${e.f?'<small>'+esc(e.f)+'</small>':''}</b><div><strong>${esc(e.ti)}</strong>${e.lo?'<small>'+esc(e.lo)+'</small>':''}${c?`<small>${esc(c.code||c.nom)}</small>`:''}</div></div>`}
 $('hSync').onclick=()=>syncHoraire(true);
 $('hUrl').addEventListener('change',()=>{const u=cleanUrl($('hUrl').value);if(/^https?:\/\//i.test(u)&&u!==S.horaire.url){S.horaire.url=u;persist('horaire');renderHoraire()}});
 $('hFile').onchange=async()=>{const f=$('hFile').files[0];if(!f)return;try{const ev=parseICS(await f.text());if(!ev.length)throw 0;setHoraire(ev);$('hStatus').textContent=ev.length+' séances importées depuis le fichier.'}catch(e){$('hStatus').textContent='Ce fichier ne contient pas de séances lisibles.'}$('hFile').value=''};
