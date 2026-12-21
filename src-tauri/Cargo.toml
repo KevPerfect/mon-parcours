@@ -1,6 +1,6 @@
 [package]
 name = "mon-parcours"
-version = "2.1.1"
+version = "2.1.2"
 description = "Mon parcours PAE"
 authors = ["Kev Perfect"]
 license = "MIT"
