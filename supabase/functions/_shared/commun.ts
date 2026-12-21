@@ -34,8 +34,9 @@ export const SITE_URL = (Deno.env.get("SITE_URL") ?? "https://kevperfect.github.
 // Ajoute un an d'accès (à partir de la fin de l'accès en cours s'il est encore actif). La condition sur la commande
 // garantit qu'une même commande n'est comptée qu'une fois : elle est effacée dans la même mise à jour.
 export async function grantYear(userId: string, column: "paypal_order_id" | "order_id", orderId: string) {
-  const { data: p } = await admin.from("profiles").select("paid_until, pay_provider").eq("id", userId).single();
-  const until = new Date(Math.max(Date.now(), p?.paid_until ? Date.parse(p.paid_until) : 0));
+  const { data: p } = await admin.from("profiles").select("paid_until, trial_until, pay_provider").eq("id", userId).single();
+  // payer pendant l'essai ne fait pas perdre les jours d'essai restants
+  const until = new Date(Math.max(Date.now(), p?.paid_until ? Date.parse(p.paid_until) : 0, !p?.paid_until && p?.trial_until ? Date.parse(p.trial_until) : 0));
   until.setFullYear(until.getFullYear() + 1);
   const { data, error } = await admin.from("profiles")
     .update({ paid_at: new Date().toISOString(), paid_until: until.toISOString(), [column]: null })

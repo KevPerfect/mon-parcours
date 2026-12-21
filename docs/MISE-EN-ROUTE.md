@@ -111,3 +111,7 @@ L'administration n'apparaît pas dans le menu. On l'ouvre par le point final de 
 1. Dans Supabase › SQL Editor, colle et exécute `supabase/migrations/20261221230000_administration.sql` (journal des paiements, analyse d'utilisation, remise à zéro et restauration des données d'un client).
 2. Recolle `supabase/tableau-de-bord/abonnement.ts` dans la fonction `abonnement` et déploie (actions « vérifier le paiement » et « supprimer le compte »).
 3. Connecte-toi avec ton compte administrateur : « Administration » apparaît dans le menu ☰ (tableau de bord, comptes, paiements).
+
+## Mois d'essai gratuit (version 2.1.0)
+
+Colle et exécute `supabase/migrations/20261221240000_essai_gratuit.sql` dans SQL Editor, puis recolle `supabase/tableau-de-bord/abonnement.ts`. Chaque nouveau compte a 1 mois gratuit ; les comptes existants reçoivent 1 mois à partir du jour où le SQL est exécuté.

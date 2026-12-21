@@ -15,11 +15,13 @@ const STRIPE_LOCALES: Record<string, string> = { fr: "fr", en: "en-GB", nl: "nl"
 
 const PRICE_CENTS = Number(Deno.env.get("PRIX_CENTIMES") ?? "1999");
 const DAY = 86_400_000;
-type Profil = { role?: string; free_access?: boolean; lifetime?: boolean; paid_until?: string | null };
+type Profil = { role?: string; free_access?: boolean; lifetime?: boolean; paid_until?: string | null; trial_until?: string | null };
+// Mois d'essai gratuit en cours (jamais payé)
+const essai = (p: Profil | null) => !!p && !p.paid_until && !p.lifetime && !!p.trial_until && Date.parse(p.trial_until) > Date.now();
 // Accès actif : administrateur, accès offert, ancien accès à vie, ou année payée pas encore terminée
-const actif = (p: Profil | null) => !!p && (p.role === "admin" || !!p.free_access || (!!p.lifetime && !p.paid_until) || (!!p.paid_until && Date.parse(p.paid_until) > Date.now()));
+const actif = (p: Profil | null) => !!p && (p.role === "admin" || !!p.free_access || (!!p.lifetime && !p.paid_until) || (!!p.paid_until && Date.parse(p.paid_until) > Date.now()) || essai(p));
 // Renouvellement possible pendant les 30 derniers jours de l'année payée
-const renouvelable = (p: Profil) => !actif(p) || (!!p.paid_until && Date.parse(p.paid_until) - Date.now() < 30 * DAY && p.role !== "admin" && !p.free_access);
+const renouvelable = (p: Profil) => !actif(p) || essai(p) || (!!p.paid_until && Date.parse(p.paid_until) - Date.now() < 30 * DAY && p.role !== "admin" && !p.free_access);
 
 // Relit chez PayPal / Stripe la dernière commande d'un compte et ajoute l'année si elle est payée
 async function verifier(p: Record<string, any>, uid: string) {
@@ -60,7 +62,7 @@ Deno.serve(async (req) => {
 
     if (action === "statut") {
       const { refus, pp } = await verifier(p, user.id);
-      const { data } = await admin.from("profiles").select("lifetime, paid_at, paid_until, pay_provider, free_access, role").eq("id", user.id).single();
+      const { data } = await admin.from("profiles").select("lifetime, paid_at, paid_until, trial_until, pay_provider, free_access, role").eq("id", user.id).single();
       return json({ ...data, refus: refus && !actif(data), pp });
     }
 
