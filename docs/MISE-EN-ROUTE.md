@@ -105,3 +105,9 @@ L'administration n'apparaît pas dans le menu. On l'ouvre par le point final de 
 - Elle refuse aussi de modifier son propre accès.
 - Sans accès valide, la base refuse aussi les données : le blocage ne dépend donc pas seulement de l'appli.
 - Seules les fonctions serveur, avec la clé de service, peuvent ajouter une année d'accès (colonne `paid_until`). Elles le font après avoir vérifié chez PayPal que la commande est payée, en euros, au bon montant et pour ce compte.
+
+## Administration (version 2.0.0)
+
+1. Dans Supabase › SQL Editor, colle et exécute `supabase/migrations/20261221230000_administration.sql` (journal des paiements, analyse d'utilisation, remise à zéro et restauration des données d'un client).
+2. Recolle `supabase/tableau-de-bord/abonnement.ts` dans la fonction `abonnement` et déploie (actions « vérifier le paiement » et « supprimer le compte »).
+3. Connecte-toi avec ton compte administrateur : « Administration » apparaît dans le menu ☰ (tableau de bord, comptes, paiements).

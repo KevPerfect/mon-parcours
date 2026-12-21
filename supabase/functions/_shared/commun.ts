@@ -34,14 +34,17 @@ export const SITE_URL = (Deno.env.get("SITE_URL") ?? "https://kevperfect.github.
 // Ajoute un an d'accès (à partir de la fin de l'accès en cours s'il est encore actif). La condition sur la commande
 // garantit qu'une même commande n'est comptée qu'une fois : elle est effacée dans la même mise à jour.
 export async function grantYear(userId: string, column: "paypal_order_id" | "order_id", orderId: string) {
-  const { data: p } = await admin.from("profiles").select("paid_until").eq("id", userId).single();
+  const { data: p } = await admin.from("profiles").select("paid_until, pay_provider").eq("id", userId).single();
   const until = new Date(Math.max(Date.now(), p?.paid_until ? Date.parse(p.paid_until) : 0));
   until.setFullYear(until.getFullYear() + 1);
   const { data, error } = await admin.from("profiles")
     .update({ paid_at: new Date().toISOString(), paid_until: until.toISOString(), [column]: null })
     .eq("id", userId).eq(column, orderId).select("id");
   if (error) throw error;
-  return (data?.length ?? 0) > 0;
+  const ok = (data?.length ?? 0) > 0;
+  // journal des paiements (tableau de bord de l'administrateur) ; une commande n'y entre qu'une fois
+  if (ok) await admin.from("payments").upsert({ user_id: userId, provider: p?.pay_provider ?? (column === "order_id" ? "stripe" : "paypal"), amount_cents: Number(Deno.env.get("PRIX_CENTIMES") ?? "1999"), currency: "eur", ref: orderId }, { onConflict: "ref", ignoreDuplicates: true }).then(({ error }) => { if (error) console.error(error); });
+  return ok;
 }
 
 // ---- PayPal (API Orders v2) ----

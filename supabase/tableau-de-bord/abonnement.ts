@@ -38,14 +38,17 @@ export const SITE_URL = (Deno.env.get("SITE_URL") ?? "https://kevperfect.github.
 // Ajoute un an d'accès (à partir de la fin de l'accès en cours s'il est encore actif). La condition sur la commande
 // garantit qu'une même commande n'est comptée qu'une fois : elle est effacée dans la même mise à jour.
 export async function grantYear(userId: string, column: "paypal_order_id" | "order_id", orderId: string) {
-  const { data: p } = await admin.from("profiles").select("paid_until").eq("id", userId).single();
+  const { data: p } = await admin.from("profiles").select("paid_until, pay_provider").eq("id", userId).single();
   const until = new Date(Math.max(Date.now(), p?.paid_until ? Date.parse(p.paid_until) : 0));
   until.setFullYear(until.getFullYear() + 1);
   const { data, error } = await admin.from("profiles")
     .update({ paid_at: new Date().toISOString(), paid_until: until.toISOString(), [column]: null })
     .eq("id", userId).eq(column, orderId).select("id");
   if (error) throw error;
-  return (data?.length ?? 0) > 0;
+  const ok = (data?.length ?? 0) > 0;
+  // journal des paiements (tableau de bord de l'administrateur) ; une commande n'y entre qu'une fois
+  if (ok) await admin.from("payments").upsert({ user_id: userId, provider: p?.pay_provider ?? (column === "order_id" ? "stripe" : "paypal"), amount_cents: Number(Deno.env.get("PRIX_CENTIMES") ?? "1999"), currency: "eur", ref: orderId }, { onConflict: "ref", ignoreDuplicates: true }).then(({ error }) => { if (error) console.error(error); });
+  return ok;
 }
 
 // ---- PayPal (API Orders v2) ----
@@ -142,6 +145,7 @@ export async function syncStripe(sessionId: string, userId: string, priceCents: 
 //            'banque' = page Stripe Checkout (Wero, Bancontact, banques…) ; renvoie l'adresse de la page de paiement,
 //            ou { id } pour les champs de carte intégrés
 //  statut  : relit la commande chez PayPal / la session chez Stripe, puis ajoute un an d'accès si c'est payé
+//  admin   : { op: 'verifier' | 'supprimer', cible } (administrateur seulement) : aide sur le compte d'un client
 // Les numéros de carte sont saisis dans les champs sécurisés de PayPal (iframes) ou sur les pages de PayPal / de la banque :
 // ils ne passent jamais par l'appli ni par ce serveur.
 
@@ -156,40 +160,67 @@ const actif = (p: Profil | null) => !!p && (p.role === "admin" || !!p.free_acces
 // Renouvellement possible pendant les 30 derniers jours de l'année payée
 const renouvelable = (p: Profil) => !actif(p) || (!!p.paid_until && Date.parse(p.paid_until) - Date.now() < 30 * DAY && p.role !== "admin" && !p.free_access);
 
+// Relit chez PayPal / Stripe la dernière commande d'un compte et ajoute l'année si elle est payée
+async function verifier(p: Record<string, any>, uid: string) {
+  let refus = false, pp: Record<string, unknown> | null = null;
+  if (p.paypal_order_id) {
+    const s = await syncPayPal(p.paypal_order_id, uid, PRICE_CENTS).catch((e) => {
+      console.error(e);
+      if (e instanceof PayPalError) {
+        if (e.status === 422) refus = true;
+        pp = { erreur: e.status, detail: String(e.message ?? "").match(/"issue"\s*:\s*"([^"]+)"/)?.[1] ?? null };
+      }
+      return null;
+    });
+    if (s) { pp = { status: s.status, capture: s.capture, reason: s.reason }; if (s.declined) refus = true; }
+  }
+  if (String(p.order_id ?? "").startsWith("cs_")) {
+    const s = await syncStripe(p.order_id, uid, PRICE_CENTS).catch((e) => {
+      console.error(e);
+      if (e instanceof StripeError) pp = { erreur: e.status, detail: "Stripe" };
+      return null;
+    });
+    if (s && !s.paid) pp = { status: "Stripe " + s.status, capture: s.payment, reason: null };
+  }
+  return { refus, pp };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: { ...cors, "Access-Control-Allow-Headers": req.headers.get("Access-Control-Request-Headers") ?? cors["Access-Control-Allow-Headers"], "Access-Control-Max-Age": "86400" } });
   try {
     const user = await currentUser(req);
     if (!user) return json({ error: "Connecte-toi d'abord." }, 401);
-    const { action, moyen, nom, langue } = await req.json().catch(() => ({}));
+    const body = await req.json().catch(() => ({}));
+    const { action, moyen, nom, langue } = body;
     const locale = LOCALES[String(langue)] ?? "fr-BE";
     if (action === "config") return json({ clientId: PP_CLIENT_ID, env: PP_LIVE ? "production" : "sandbox" });
     const { data: p } = await admin.from("profiles").select("*").eq("id", user.id).single();
     if (!p) return json({ error: "Profil introuvable." }, 404);
 
     if (action === "statut") {
-      let refus = false, pp: Record<string, unknown> | null = null;
-      if (p.paypal_order_id) {
-        const s = await syncPayPal(p.paypal_order_id, user.id, PRICE_CENTS).catch((e) => {
-          console.error(e);
-          if (e instanceof PayPalError) {
-            if (e.status === 422) refus = true;
-            pp = { erreur: e.status, detail: String(e.message ?? "").match(/"issue"\s*:\s*"([^"]+)"/)?.[1] ?? null };
-          }
-          return null;
-        });
-        if (s) { pp = { status: s.status, capture: s.capture, reason: s.reason }; if (s.declined) refus = true; }
-      }
-      if (String(p.order_id ?? "").startsWith("cs_")) {
-        const s = await syncStripe(p.order_id, user.id, PRICE_CENTS).catch((e) => {
-          console.error(e);
-          if (e instanceof StripeError) pp = { erreur: e.status, detail: "Stripe" };
-          return null;
-        });
-        if (s && !s.paid) pp = { status: "Stripe " + s.status, capture: s.payment, reason: null };
-      }
+      const { refus, pp } = await verifier(p, user.id);
       const { data } = await admin.from("profiles").select("lifetime, paid_at, paid_until, pay_provider, free_access, role").eq("id", user.id).single();
       return json({ ...data, refus: refus && !actif(data), pp });
+    }
+
+    // Outils de l'administrateur : vérifier le paiement d'un client, supprimer un compte
+    if (action === "admin") {
+      if (p.role !== "admin") return json({ error: "Réservé à l'administrateur." }, 403);
+      const cible = String(body.cible ?? "");
+      const { data: c } = await admin.from("profiles").select("*").eq("id", cible).single();
+      if (!c) return json({ error: "Compte introuvable." }, 404);
+      if (body.op === "verifier") {
+        const r = await verifier(c, cible);
+        const { data } = await admin.from("profiles").select("*").eq("id", cible).single();
+        return json({ profil: data, pp: r.pp, refus: r.refus });
+      }
+      if (body.op === "supprimer") {
+        if (cible === user.id || c.role === "admin") return json({ error: "Un compte administrateur ne peut pas être supprimé ici." }, 400);
+        const { error } = await admin.auth.admin.deleteUser(cible);
+        if (error) return json({ error: "Suppression impossible : " + error.message }, 500);
+        return json({ ok: true });
+      }
+      return json({ error: "Opération inconnue." }, 400);
     }
 
     if (action === "payer") {
