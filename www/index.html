@@ -77,10 +77,10 @@
 .sign{display:flex;gap:10px;align-items:center;padding:0 16px 30px;color:var(--mute);font-size:14px}
 .kp{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--acc);color:#fff;font:800 14px var(--fd);flex:none}
 :root[data-tpl=nuit] .kp{background:#22d3ee;color:#041318}
-.mlang{display:flex;align-items:center;gap:10px;padding:8px 14px;font-weight:700;color:var(--ink)}.mlang select{flex:1;min-height:40px;width:auto}
+.mlang{display:flex;align-items:center;gap:10px;padding:14px 14px 4px;margin-top:auto;border-top:1px solid var(--line);font-weight:700;color:var(--ink)}.mlang select{flex:1;min-height:40px;width:auto}
 .glang{margin-left:auto;width:auto;min-height:36px;padding:4px 8px;background:#0f0f18;color:#ececf4;border:1px solid #2c2c44;border-radius:8px;font-size:14px}
 .pdef{margin:0 0 14px;border:1px solid var(--line);border-radius:10px;padding:8px 12px}.pdef summary{cursor:pointer;font-weight:700}.pdef p{margin:8px 0 2px;line-height:1.5}
-.msign{margin-top:auto;padding-top:14px;display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mute)}
+.msign{padding-top:10px;display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mute)}
 .day{margin:14px 0 6px;font:700 15px var(--fd);text-transform:capitalize}
 .day.today{color:var(--acc2)}
 .ev{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;padding:10px 12px;border-radius:10px;background:var(--soft);border-left:5px solid var(--c,var(--line));margin:6px 0}
@@ -798,7 +798,7 @@ function renderCompte(){
 }
 
 /* Administration */
-const APPV='2.1.0';
+const APPV='2.1.1';
 const ADM={rows:[],pay:[],use:{},useErr:false,q:'',f:'tous',tab:'bord',sel:null};
 const PROV={paypal:'PayPal',carte:'carte bancaire',bancontact:'Bancontact',stripe:'Wero / Bancontact / banque',revolut:'Revolut'};
 function admState(p){if(p.role==='admin')return 'admin';if(p.free_access)return 'offert';if(p.paid_until)return paidUntil(p)>Date.now()?'actif':'expire';if(p.lifetime)return 'actif';if(inTrial(p))return 'essai';return (p.order_id||p.paypal_order_id)?'attente':'sans'}
