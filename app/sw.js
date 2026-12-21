@@ -1,6 +1,6 @@
 // Mon parcours : fonctionnement hors ligne (conception : Kev Perfect)
-const CACHE = 'mon-parcours-v1';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png',
+const CACHE = 'mon-parcours-v2';
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png?v=mp', 'icon-512.png?v=mp', 'icon-180.png?v=mp',
   'vendor/pdfjs/pdf.min.js', 'vendor/pdfjs/pdf.worker.min.js'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
