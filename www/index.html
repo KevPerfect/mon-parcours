@@ -276,7 +276,7 @@ td input{min-height:36px;padding:6px 8px}
 .gmsg{min-height:1.2em;color:var(--acc2);margin:12px 0 0;font-size:15px}
 .gperks{margin:12px 0 18px;padding-left:20px;display:grid;gap:4px}
 .dot{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;min-height:0;min-width:0;cursor:text}
-.gpay{display:grid;gap:10px}.gpay .btn{margin:0;min-height:48px;height:auto;white-space:normal;line-height:1.25;flex:none}.gcard .btn.pp:not(.ghost),.btn.pp:not(.ghost){background:#ffc439;color:#111}
+.gpay{display:grid;gap:10px}.gpay .btn{margin:0;width:100%;min-height:48px;height:auto;white-space:normal;line-height:1.25;flex:none}.gcard .btn.pp:not(.ghost),.btn.pp:not(.ghost){background:#ffc439;color:#111}
 .gcard .btn.bc:not(.ghost),.btn.bc:not(.ghost){background:#005498;color:#fff}.gcard .btn.cb:not(.ghost),.btn.cb:not(.ghost){background:#ececf4;color:#111}.gcf{display:grid;gap:8px;background:#0f0f18;border:1px solid #2c2c44;border-radius:12px;padding:12px}.gcf[hidden]{display:none}.cff{min-height:44px}.cfrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ghint{margin:0 0 4px;font-size:13px;color:#9a9ab3;line-height:1.4}
 .gbc{display:grid;gap:6px;background:#0f0f18;border:1px solid #2c2c44;border-radius:12px;padding:12px}.gbc[hidden]{display:none}.gbc label{font-size:14px;color:#c9c9dc}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
@@ -801,7 +801,7 @@ function renderCompte(){
 }
 
 /* Administration */
-const APPV='2.1.2';
+const APPV='2.1.3';
 const ADM={rows:[],pay:[],use:{},useErr:false,q:'',f:'tous',tab:'bord',sel:null};
 const PROV={paypal:'PayPal',carte:'carte bancaire',bancontact:'Bancontact',stripe:'Wero / Bancontact / banque',revolut:'Revolut'};
 function admState(p){if(p.role==='admin')return 'admin';if(p.free_access)return 'offert';if(p.paid_until)return paidUntil(p)>Date.now()?'actif':'expire';if(p.lifetime)return 'actif';if(inTrial(p))return 'essai';return (p.order_id||p.paypal_order_id)?'attente':'sans'}
