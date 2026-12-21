@@ -1,9 +1,9 @@
-# Mise en route : comptes et accès à vie à 19,99 €
+# Mise en route : comptes et accès à 19,99 € par an
 
 Mon parcours utilise :
 
 - **Supabase** pour la base de données : les comptes, le rôle administrateur, les accès payés et les données de chaque utilisateur ;
-- **Stripe** et **PayPal** pour encaisser le paiement unique de 19,99 €, qui donne l'accès à vie. L'utilisateur choisit :
+- **Stripe** et **PayPal** pour encaisser 19,99 €, qui donnent un an d'accès. Il n'y a pas de renouvellement automatique : à la fin de l'année, l'appli redemande le paiement, et l'utilisateur peut prolonger d'un an pendant le dernier mois (l'année s'ajoute à la date de fin). Les anciens accès à vie restent valables. L'utilisateur choisit :
   - **Wero, Bancontact ou sa banque** : page de paiement Stripe ; sur téléphone, l'app bancaire s'ouvre, sur ordinateur un QR code s'affiche ;
   - **carte Visa ou Mastercard** : champs sécurisés de PayPal dans l'appli ;
   - **PayPal** : connexion au compte PayPal.
@@ -95,7 +95,7 @@ Si la création d'un jeton d'accès n'est pas possible :
 L'administration n'apparaît pas dans le menu. On l'ouvre par le point final de la phrase de l'écran de connexion. Seul un compte administrateur peut y entrer. Elle donne accès à :
 
 - la liste des comptes, leur date d'inscription et leur accès ;
-- le nombre d'accès à vie payés et le revenu total brut ;
+- le nombre d'accès annuels actifs et le revenu annuel brut correspondant ;
 - l'**accès offert**, une case à cocher qui donne l'accès sans payer ;
 - le rôle *Administrateur*, à donner à un autre compte. Il reste toujours au moins un administrateur.
 
@@ -104,4 +104,4 @@ L'administration n'apparaît pas dans le menu. On l'ouvre par le point final de 
 - La base refuse à un utilisateur de lire ou d'écrire les données d'un autre compte.
 - Elle refuse aussi de modifier son propre accès.
 - Sans accès valide, la base refuse aussi les données : le blocage ne dépend donc pas seulement de l'appli.
-- Seules les fonctions serveur, avec la clé de service, peuvent ouvrir l'accès à vie. Elles le font après avoir vérifié chez PayPal que la commande est payée, en euros, au bon montant et pour ce compte.
+- Seules les fonctions serveur, avec la clé de service, peuvent ajouter une année d'accès (colonne `paid_until`). Elles le font après avoir vérifié chez PayPal que la commande est payée, en euros, au bon montant et pour ce compte.

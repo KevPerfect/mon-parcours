@@ -3,7 +3,7 @@
 // (généré à partir de supabase/functions/ : ne pas modifier ici)
 
 // Mon parcours : fonctions partagées (conception : Kev Perfect)
-// Paiement unique (accès à vie) : PayPal (API Orders v2 : compte PayPal, carte bancaire) et Stripe Checkout
+// Accès d'un an (19,99 € par an, sans renouvellement automatique) : PayPal (API Orders v2 : compte PayPal, carte bancaire) et Stripe Checkout
 // (Wero, Bancontact, virement instantané depuis sa banque, selon les moyens activés dans le tableau de bord Stripe).
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 
@@ -34,6 +34,19 @@ export async function currentUser(req: Request) {
 
 // Adresse du site : retour après le paiement (jamais une adresse fournie par l'appelant)
 export const SITE_URL = (Deno.env.get("SITE_URL") ?? "https://kevperfect.github.io/mon-parcours").replace(/\/$/, "");
+
+// Ajoute un an d'accès (à partir de la fin de l'accès en cours s'il est encore actif). La condition sur la commande
+// garantit qu'une même commande n'est comptée qu'une fois : elle est effacée dans la même mise à jour.
+export async function grantYear(userId: string, column: "paypal_order_id" | "order_id", orderId: string) {
+  const { data: p } = await admin.from("profiles").select("paid_until").eq("id", userId).single();
+  const until = new Date(Math.max(Date.now(), p?.paid_until ? Date.parse(p.paid_until) : 0));
+  until.setFullYear(until.getFullYear() + 1);
+  const { data, error } = await admin.from("profiles")
+    .update({ paid_at: new Date().toISOString(), paid_until: until.toISOString(), [column]: null })
+    .eq("id", userId).eq(column, orderId).select("id");
+  if (error) throw error;
+  return (data?.length ?? 0) > 0;
+}
 
 // ---- PayPal (API Orders v2) ----
 export const PP_LIVE = (Deno.env.get("PAYPAL_ENV") ?? "sandbox") === "production";
@@ -69,7 +82,7 @@ export async function paypal(path: string, init: { method?: string; body?: unkno
   return text ? JSON.parse(text) : {};
 }
 
-// Relit une commande PayPal : l'encaisse si l'acheteur l'a approuvée, puis ouvre l'accès à vie si le montant est le bon
+// Relit une commande PayPal : l'encaisse si l'acheteur l'a approuvée, puis ajoute un an d'accès si le montant est le bon
 export async function syncPayPal(orderId: string, userId: string, priceCents: number) {
   let order = await paypal(`/v2/checkout/orders/${encodeURIComponent(orderId)}`);
   if (order.status === "APPROVED") {
@@ -80,10 +93,7 @@ export async function syncPayPal(orderId: string, userId: string, priceCents: nu
   const declined = cap?.status === "DECLINED" || cap?.status === "FAILED";
   const paid = order.status === "COMPLETED" && cap?.status === "COMPLETED" && cap?.amount?.currency_code === "EUR"
     && Math.round(Number(cap?.amount?.value) * 100) === priceCents && (unit?.custom_id ?? cap?.custom_id) === userId;
-  if (paid) {
-    const { error } = await admin.from("profiles").update({ lifetime: true, paid_at: new Date().toISOString() }).eq("id", userId).eq("lifetime", false);
-    if (error) throw error;
-  }
+  if (paid) await grantYear(userId, "paypal_order_id", orderId);
   return { status: order.status as string, paid, declined, capture: (cap?.status ?? null) as string | null, reason: (cap?.status_details?.reason ?? null) as string | null };
 }
 
@@ -116,24 +126,22 @@ export async function stripe(path: string, init: { method?: string; body?: Recor
   return text ? JSON.parse(text) : {};
 }
 
-// Relit une session Stripe Checkout et ouvre l'accès à vie si elle est payée, au bon montant, pour ce compte
+// Relit une session Stripe Checkout et ajoute un an d'accès si elle est payée, au bon montant, pour ce compte
 export async function syncStripe(sessionId: string, userId: string, priceCents: number) {
   const s = await stripe(`/checkout/sessions/${encodeURIComponent(sessionId)}`);
   const paid = s.status === "complete" && s.payment_status === "paid" && s.currency === "eur"
     && s.amount_total === priceCents && s.client_reference_id === userId;
-  if (paid) {
-    const { error } = await admin.from("profiles").update({ lifetime: true, paid_at: new Date().toISOString() }).eq("id", userId).eq("lifetime", false);
-    if (error) throw error;
-  }
+  if (paid) await grantYear(userId, "order_id", sessionId);
   return { status: s.status as string, paid, payment: (s.payment_status ?? null) as string | null };
 }
 
-// Accès à vie à Mon parcours : paiement unique (19,99 € par défaut), encaissé par PayPal ou par Stripe. Actions :
+// Accès à Mon parcours : 19,99 € (par défaut) pour un an, sans renouvellement automatique, encaissé par PayPal ou par Stripe.
+// Chaque paiement ajoute un an (à partir de la fin de l'accès en cours). Actions :
 //  config  : identifiant client PayPal (public) et environnement, pour afficher les champs de carte
 //  payer   : { moyen: 'banque' | 'carte' | 'champs' | 'paypal' | 'bancontact', nom?, langue? } crée la commande ;
 //            'banque' = page Stripe Checkout (Wero, Bancontact, banques…) ; renvoie l'adresse de la page de paiement,
 //            ou { id } pour les champs de carte intégrés
-//  statut  : relit la commande chez PayPal / la session chez Stripe, puis ouvre l'accès si c'est payé
+//  statut  : relit la commande chez PayPal / la session chez Stripe, puis ajoute un an d'accès si c'est payé
 // Les numéros de carte sont saisis dans les champs sécurisés de PayPal (iframes) ou sur les pages de PayPal / de la banque :
 // ils ne passent jamais par l'appli ni par ce serveur.
 
@@ -141,6 +149,12 @@ const LOCALES: Record<string, string> = { fr: "fr-BE", en: "en-GB", nl: "nl-BE",
 const STRIPE_LOCALES: Record<string, string> = { fr: "fr", en: "en-GB", nl: "nl", de: "de" };
 
 const PRICE_CENTS = Number(Deno.env.get("PRIX_CENTIMES") ?? "1999");
+const DAY = 86_400_000;
+type Profil = { role?: string; free_access?: boolean; lifetime?: boolean; paid_until?: string | null };
+// Accès actif : administrateur, accès offert, ancien accès à vie, ou année payée pas encore terminée
+const actif = (p: Profil | null) => !!p && (p.role === "admin" || !!p.free_access || (!!p.lifetime && !p.paid_until) || (!!p.paid_until && Date.parse(p.paid_until) > Date.now()));
+// Renouvellement possible pendant les 30 derniers jours de l'année payée
+const renouvelable = (p: Profil) => !actif(p) || (!!p.paid_until && Date.parse(p.paid_until) - Date.now() < 30 * DAY && p.role !== "admin" && !p.free_access);
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: { ...cors, "Access-Control-Allow-Headers": req.headers.get("Access-Control-Request-Headers") ?? cors["Access-Control-Allow-Headers"], "Access-Control-Max-Age": "86400" } });
@@ -155,7 +169,7 @@ Deno.serve(async (req) => {
 
     if (action === "statut") {
       let refus = false, pp: Record<string, unknown> | null = null;
-      if (p.paypal_order_id && !p.lifetime) {
+      if (p.paypal_order_id) {
         const s = await syncPayPal(p.paypal_order_id, user.id, PRICE_CENTS).catch((e) => {
           console.error(e);
           if (e instanceof PayPalError) {
@@ -166,7 +180,7 @@ Deno.serve(async (req) => {
         });
         if (s) { pp = { status: s.status, capture: s.capture, reason: s.reason }; if (s.declined) refus = true; }
       }
-      if (String(p.order_id ?? "").startsWith("cs_") && !p.lifetime) {
+      if (String(p.order_id ?? "").startsWith("cs_")) {
         const s = await syncStripe(p.order_id, user.id, PRICE_CENTS).catch((e) => {
           console.error(e);
           if (e instanceof StripeError) pp = { erreur: e.status, detail: "Stripe" };
@@ -174,19 +188,19 @@ Deno.serve(async (req) => {
         });
         if (s && !s.paid) pp = { status: "Stripe " + s.status, capture: s.payment, reason: null };
       }
-      const { data } = await admin.from("profiles").select("lifetime, paid_at, pay_provider, free_access, role").eq("id", user.id).single();
-      return json({ ...data, refus: refus && !data?.lifetime, pp });
+      const { data } = await admin.from("profiles").select("lifetime, paid_at, paid_until, pay_provider, free_access, role").eq("id", user.id).single();
+      return json({ ...data, refus: refus && !actif(data), pp });
     }
 
     if (action === "payer") {
-      if (p.lifetime) return json({ error: "Tu as déjà l'accès à vie." }, 409);
+      if (!renouvelable(p)) return json({ error: "Ton accès est déjà actif. Tu pourras le prolonger pendant le dernier mois." }, 409);
       if (p.paypal_order_id) {
         const s = await syncPayPal(p.paypal_order_id, user.id, PRICE_CENTS).catch(() => null);
-        if (s?.paid) return json({ error: "Tu as déjà l'accès à vie." }, 409);
+        if (s?.paid) return json({ error: "Ton paiement précédent vient d'être confirmé : ton accès est prolongé d'un an." }, 409);
       }
       if (String(p.order_id ?? "").startsWith("cs_")) {
         const s = await syncStripe(p.order_id, user.id, PRICE_CENTS).catch(() => null);
-        if (s?.paid) return json({ error: "Tu as déjà l'accès à vie." }, 409);
+        if (s?.paid) return json({ error: "Ton paiement précédent vient d'être confirmé : ton accès est prolongé d'un an." }, 409);
       }
       if (moyen === "banque") {
         // Stripe Checkout : la page propose les moyens activés dans le tableau de bord Stripe (Wero, Bancontact,
@@ -199,7 +213,7 @@ Deno.serve(async (req) => {
             client_reference_id: user.id,
             customer_email: user.email ?? undefined,
             locale: STRIPE_LOCALES[String(langue)] ?? "auto",
-            line_items: [{ quantity: 1, price_data: { currency: "eur", unit_amount: PRICE_CENTS, product_data: { name: "Mon parcours – accès à vie" } } }],
+            line_items: [{ quantity: 1, price_data: { currency: "eur", unit_amount: PRICE_CENTS, product_data: { name: "Mon parcours – accès 1 an" } } }],
             metadata: { user_id: user.id },
             payment_intent_data: { metadata: { user_id: user.id } },
             success_url: `${SITE_URL}/app/?paiement=ok`,
@@ -214,7 +228,7 @@ Deno.serve(async (req) => {
       const back = { return_url: `${SITE_URL}/app/?paiement=ok`, cancel_url: `${SITE_URL}/app/?paiement=annule` };
       const body: Record<string, unknown> = {
         intent: "CAPTURE",
-        purchase_units: [{ reference_id: "acces-a-vie", custom_id: user.id, description: "Mon parcours – accès à vie", amount: { currency_code: "EUR", value } }],
+        purchase_units: [{ reference_id: "acces-a-vie", custom_id: user.id, description: "Mon parcours – accès 1 an", amount: { currency_code: "EUR", value } }],
       };
       if (moyen === "bancontact") {
         const holder = String(nom ?? "").trim().slice(0, 100);

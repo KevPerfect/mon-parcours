@@ -1,5 +1,5 @@
 // Mon parcours : fonctions partagées (conception : Kev Perfect)
-// Paiement unique (accès à vie) : PayPal (API Orders v2 : compte PayPal, carte bancaire) et Stripe Checkout
+// Accès d'un an (19,99 € par an, sans renouvellement automatique) : PayPal (API Orders v2 : compte PayPal, carte bancaire) et Stripe Checkout
 // (Wero, Bancontact, virement instantané depuis sa banque, selon les moyens activés dans le tableau de bord Stripe).
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 
@@ -30,6 +30,19 @@ export async function currentUser(req: Request) {
 
 // Adresse du site : retour après le paiement (jamais une adresse fournie par l'appelant)
 export const SITE_URL = (Deno.env.get("SITE_URL") ?? "https://kevperfect.github.io/mon-parcours").replace(/\/$/, "");
+
+// Ajoute un an d'accès (à partir de la fin de l'accès en cours s'il est encore actif). La condition sur la commande
+// garantit qu'une même commande n'est comptée qu'une fois : elle est effacée dans la même mise à jour.
+export async function grantYear(userId: string, column: "paypal_order_id" | "order_id", orderId: string) {
+  const { data: p } = await admin.from("profiles").select("paid_until").eq("id", userId).single();
+  const until = new Date(Math.max(Date.now(), p?.paid_until ? Date.parse(p.paid_until) : 0));
+  until.setFullYear(until.getFullYear() + 1);
+  const { data, error } = await admin.from("profiles")
+    .update({ paid_at: new Date().toISOString(), paid_until: until.toISOString(), [column]: null })
+    .eq("id", userId).eq(column, orderId).select("id");
+  if (error) throw error;
+  return (data?.length ?? 0) > 0;
+}
 
 // ---- PayPal (API Orders v2) ----
 export const PP_LIVE = (Deno.env.get("PAYPAL_ENV") ?? "sandbox") === "production";
@@ -65,7 +78,7 @@ export async function paypal(path: string, init: { method?: string; body?: unkno
   return text ? JSON.parse(text) : {};
 }
 
-// Relit une commande PayPal : l'encaisse si l'acheteur l'a approuvée, puis ouvre l'accès à vie si le montant est le bon
+// Relit une commande PayPal : l'encaisse si l'acheteur l'a approuvée, puis ajoute un an d'accès si le montant est le bon
 export async function syncPayPal(orderId: string, userId: string, priceCents: number) {
   let order = await paypal(`/v2/checkout/orders/${encodeURIComponent(orderId)}`);
   if (order.status === "APPROVED") {
@@ -76,10 +89,7 @@ export async function syncPayPal(orderId: string, userId: string, priceCents: nu
   const declined = cap?.status === "DECLINED" || cap?.status === "FAILED";
   const paid = order.status === "COMPLETED" && cap?.status === "COMPLETED" && cap?.amount?.currency_code === "EUR"
     && Math.round(Number(cap?.amount?.value) * 100) === priceCents && (unit?.custom_id ?? cap?.custom_id) === userId;
-  if (paid) {
-    const { error } = await admin.from("profiles").update({ lifetime: true, paid_at: new Date().toISOString() }).eq("id", userId).eq("lifetime", false);
-    if (error) throw error;
-  }
+  if (paid) await grantYear(userId, "paypal_order_id", orderId);
   return { status: order.status as string, paid, declined, capture: (cap?.status ?? null) as string | null, reason: (cap?.status_details?.reason ?? null) as string | null };
 }
 
@@ -112,14 +122,11 @@ export async function stripe(path: string, init: { method?: string; body?: Recor
   return text ? JSON.parse(text) : {};
 }
 
-// Relit une session Stripe Checkout et ouvre l'accès à vie si elle est payée, au bon montant, pour ce compte
+// Relit une session Stripe Checkout et ajoute un an d'accès si elle est payée, au bon montant, pour ce compte
 export async function syncStripe(sessionId: string, userId: string, priceCents: number) {
   const s = await stripe(`/checkout/sessions/${encodeURIComponent(sessionId)}`);
   const paid = s.status === "complete" && s.payment_status === "paid" && s.currency === "eur"
     && s.amount_total === priceCents && s.client_reference_id === userId;
-  if (paid) {
-    const { error } = await admin.from("profiles").update({ lifetime: true, paid_at: new Date().toISOString() }).eq("id", userId).eq("lifetime", false);
-    if (error) throw error;
-  }
+  if (paid) await grantYear(userId, "order_id", sessionId);
   return { status: s.status as string, paid, payment: (s.payment_status ?? null) as string | null };
 }
