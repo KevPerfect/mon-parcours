@@ -31,8 +31,8 @@ jobs:
           p='_site/app/index.html'
           s=open(p,encoding='utf-8').read()
           head='''<link rel="manifest" href="manifest.webmanifest">
-          <link rel="apple-touch-icon" href="icon-180.png">
-          <link rel="icon" href="icon-192.png">
+          <link rel="apple-touch-icon" href="icon-180.png?v=mp">
+          <link rel="icon" href="icon-192.png?v=mp">
           <meta name="theme-color" content="#0b0b12">
           <meta name="apple-mobile-web-app-capable" content="yes">
           <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
