@@ -1,6 +1,6 @@
 {
   "name": "mon-parcours",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "Mon parcours PAE : gestion des cours, syllabus, horaire et rattrapage à partir du PAE",
   "private": true,
   "author": "Kev Perfect",
