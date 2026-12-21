@@ -908,7 +908,7 @@ function renderDash(){
 }
 
 /* ---------- horaire (iCal) ---------- */
-function kpIcon(){const cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d');x.fillStyle='#0b0b12';x.beginPath();x.roundRect(0,0,256,256,56);x.fill();x.fillStyle='#22d3ee';x.font='800 120px "Space Grotesk",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('KP',128,136);return cv.toDataURL('image/png')}
+function kpIcon(){const cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d');x.fillStyle='#0b0b12';x.beginPath();x.roundRect(0,0,256,256,56);x.fill();x.fillStyle='#22d3ee';x.font='800 120px "Space Grotesk",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('MP',128,136);return cv.toDataURL('image/png')}
 function parseICS(txt){
   const lines=txt.replace(/\r\n[ \t]/g,'').replace(/\n[ \t]/g,'').split(/\r?\n/);
   const out=[];let e=null;
