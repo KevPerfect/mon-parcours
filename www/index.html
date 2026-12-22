@@ -809,7 +809,7 @@ function renderCompte(){
 }
 
 /* Administration */
-const APPV='2.3.3';
+const APPV='2.3.4';
 const ADM={rows:[],pay:[],use:{},useErr:false,q:'',f:'tous',tab:'bord',sel:null};
 const PROV={paypal:'PayPal',carte:'carte bancaire',bancontact:'Bancontact',stripe:'Wero / Bancontact / banque',revolut:'Revolut'};
 function admState(p){if(p.role==='admin')return 'admin';if(p.free_access)return 'offert';if(p.paid_until)return paidUntil(p)>Date.now()?'actif':'expire';if(p.lifetime)return 'actif';if(inTrial(p))return 'essai';return (p.order_id||p.paypal_order_id)?'attente':'sans'}
@@ -1443,9 +1443,12 @@ function renderDrawer(){
   on('[data-chdel]',b=>b.onclick=()=>{c.chapitres.splice(+b.dataset.chdel,1);persist(c.id);renderDrawer()});
   on('[data-edel]',b=>b.onclick=()=>{c.echeances=c.echeances.filter(e=>e.id!==b.dataset.edel);persist(c.id);renderDrawer()});
   if($('chForm'))$('chForm').onsubmit=e=>{e.preventDefault();const t=$('chNew').value.trim();if(!t)return;c.chapitres.push({t,done:false});persist(c.id);renderDrawer();$('chNew').focus()};
-  if($('eForm'))$('eForm').onsubmit=e=>{e.preventDefault();const y=$('eY').value,t=$('eT').value.trim()||TYPES[y]||'Échéance',d=$('eD').value;
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){$('eMsg').textContent='Choisis une date complète (jour, mois et année) avant d’ajouter.';$('eD').focus();return}
-    const cur=S.courses[c.id]||c;cur.echeances=Array.isArray(cur.echeances)?cur.echeances:[];cur.echeances.push({id:uid(),titre:t,date:d,type:y});persist(cur.id);renderDrawer();toast('Échéance ajoutée : '+t+' le '+fmtD(d))};
+  if($('eForm')){const addE=()=>{const m=$('eMsg');try{const y=$('eY').value,t=$('eT').value.trim()||TYPES[y]||'Échéance',d=$('eD').value;
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){m.textContent='Choisis une date complète (jour, mois et année) avant d’ajouter.';$('eD').focus();return}
+      const cur=S.courses[c.id]||c;cur.echeances=Array.isArray(cur.echeances)?cur.echeances:[];cur.echeances.push({id:uid(),titre:t,date:d,type:y});
+      try{persist(cur.id)}catch(e){console.error(e)}
+      renderDrawer();toast('Échéance ajoutée : '+t+' le '+fmtD(d))}catch(e){console.error(e);m.textContent='Ajout impossible : '+(e?.message||e)}};
+    $('eForm').onsubmit=e=>{e.preventDefault();addE()};$('eAdd').onclick=e=>{e.preventDefault();addE()}}
   if($('dDel'))$('dDel').onclick=async()=>{if(!await confirmBox(`Supprimer « ${c.nom} » et tout son contenu ?`))return;if(c.syllabus?.local)idbDel(c.syllabus.local);delete S.courses[c.id];remove(c.id);closeDrawer()};
   const f=$('sylFile');if(f)f.onchange=()=>f.files[0]&&uploadSyl(c,f.files[0]);
   const dz=$('sylDrop');if(dz)dropZone(dz,file=>uploadSyl(c,file));
@@ -1504,7 +1507,7 @@ function tabInfos(c){
    <div class="panel">
     <div class="sec-h"><h2 style="font-size:19px">Échéances</h2></div>
     <ul class="list">${(c.echeances||[]).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')).map(e=>`<li><div class="date">${pd(e.date)?pd(e.date).getDate():'?'}<small>${pd(e.date)?pd(e.date).toLocaleDateString(LOC,{month:'short'}):''}</small></div><div style="flex:1"><strong>${esc(e.titre)}</strong><div class="muted" style="font-size:14px">${esc(TYPES[e.type]||'')}</div></div><button class="x" data-edel="${esc(e.id)}" aria-label="Supprimer">×</button></li>`).join('')}</ul>
-    <form class="addrow" id="eForm"><input id="eT" placeholder="Examen écrit, projet…" aria-label="Titre"><input id="eD" type="date" aria-label="Date" style="flex:0 1 160px"><select id="eY" aria-label="Type">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><button class="btn small" type="submit">Ajouter</button></form><p class="gmsg" id="eMsg" role="status"></p>
+    <form class="addrow" id="eForm"><input id="eT" placeholder="Examen écrit, projet…" aria-label="Titre"><input id="eD" type="date" aria-label="Date" style="flex:0 1 160px"><select id="eY" aria-label="Type">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><button class="btn small" type="button" id="eAdd">Ajouter</button></form><p class="gmsg" id="eMsg" role="status"></p>
    </div>
    <div class="panel">
     <label for="fNotes" style="font-size:19px;color:var(--ink);font-family:var(--fd)">Notes personnelles</label>
